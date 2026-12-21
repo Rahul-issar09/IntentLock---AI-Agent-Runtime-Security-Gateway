@@ -63,3 +63,10 @@ npm run build
 The migration test is skipped if `INTENTLOCK_TEST_DATABASE_URL` is absent. Confirm it ran against the designated disposable PostgreSQL database before claiming migration verification. No SQLite substitute is used. A clean dependency installation remains pending. CI has not been observed. There is no real delivery, provider integration, authentication, case handling, policy enforcement or outbox yet; the mode endpoint describes the intended safe operating mode, not a completed workflow. The 120 matrix scenarios remain unrun.
 
 The npm lockfile records the frontend dependency tree. `backend/requirements-windows.lock` records the locally installed Python 3.14 environment; a clean installation and cross-platform lock have not yet been validated. The API and Alembic load `backend/.env` without overriding process environment variables. Keep the port in your private `.env` consistent with your PostgreSQL service. The loader and process-variable precedence have been tested; a clean installation remains unverified.
+
+
+## Identity storage
+
+Migration `0002_identity_schema` adds users, memberships, tenant-scoped roles and role assignments, permissions, sessions, agents and agent scopes. Composite foreign keys prevent cross-tenant role and agent assignments and bind each session to its actual user membership. The migration extends the existing tenant table without resetting data. Apply it using `python -m alembic upgrade head` from `backend` after selecting the intended database.
+
+The schema is storage only: authentication, session issuance, permission enforcement, fixture seeding and protected application routes are not implemented yet. `password_hash` stores a hash supplied by the future authentication service; the database does not hash passwords. The test suite migrates the designated test database and uses transaction rollback for its synthetic data. Never point `INTENTLOCK_TEST_DATABASE_URL` at development data.
