@@ -257,7 +257,34 @@ def test_upgrade_preserves_identity_data(db):
         text("INSERT INTO tenants (id, slug) VALUES (:id, :slug)"),
         {"id": identity, "slug": "synthetic-upgrade"},
     )
+    user_id, membership_id = uuid4(), uuid4()
+    connection.execute(
+        text(
+            "INSERT INTO users (id, login, password_hash) VALUES (:id, :login, :password_hash)"
+        ),
+        {"id": user_id, "login": "synthetic-user", "password_hash": "synthetic-hash"},
+    )
+    connection.execute(
+        text(
+            "INSERT INTO memberships (id, tenant_id, user_id, team) VALUES (:id, :tenant_id, :user_id, :team)"
+        ),
+        {
+            "id": membership_id,
+            "tenant_id": identity,
+            "user_id": user_id,
+            "team": "support",
+        },
+    )
     command.upgrade(config, "head")
+    assert (
+        connection.execute(
+            text(
+                "SELECT user_id FROM memberships WHERE id = :id AND tenant_id = :tenant_id"
+            ),
+            {"id": membership_id, "tenant_id": identity},
+        ).scalar_one()
+        == user_id
+    )
     assert (
         connection.execute(
             text("SELECT slug FROM tenants WHERE id = :id"), {"id": identity}
