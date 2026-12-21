@@ -2,7 +2,7 @@
 
 What happens when a customer's email changes after a reviewer approves an AI-generated reply? IntentLock is designed to stop the send, show what changed and require a fresh review.
 
-**Status** · Phase 1 foundation is in progress. Health endpoints, a tenant migration and an initial shell have been checked against local PostgreSQL. Review, dispatch and a working mock outbox are future milestones. All examples use synthetic data.
+**Status** · The synthetic enterprise environment, server-side authentication and scoped case workspace are implemented. Review, dispatch and a working mock outbox are future milestones. All examples use synthetic data.
 
 ## Planned demonstration
 
@@ -19,20 +19,22 @@ What happens when a customer's email changes after a reviewer approves an AI-gen
 - [Reviewer interface and demo](docs/04-UI.md)
 - [Implementation milestones and release checks](docs/05-DELIVERY.md)
 
-The [test matrix](tests/fixtures/intentlock_matrix.csv) specifies 30 scenarios across two tenants and two interfaces. All 120 planned cases are unrun. The default simulation is designed to require no cloud credentials or local model.
+The [test matrix](tests/fixtures/intentlock_matrix.csv) specifies 30 scenarios across two tenants and two interfaces. Eight REST read scenarios were observed in Phase 2.3; the other 112 planned executions have not been claimed as run. The default simulation is designed to require no cloud credentials or local model.
 
 
 ## Local development on Windows
 
-Prerequisites: Python 3.14, Node.js 24, npm and a local PostgreSQL service. Install these independently; no Docker, model, GPU, provider key or paid service is required. Use a PostgreSQL role with permission to create tables in two **separately created** empty databases, `intentlock_dev` and `intentlock_test`. Do not use an existing database with valuable data. The test migration only accepts a distinct database whose name ends in `_test`; it applies a migration and does not reset it.
+Prerequisites: Python 3.14, Node.js 24, npm and a local PostgreSQL service. Install these independently; no Docker, model, GPU, provider key or paid service is required. Use a PostgreSQL role with permission to create tables in two separately created databases, `intentlock_dev` and `intentlock_test`. Preserve existing development data; use only the designated disposable test database for tests. The test migration only accepts a distinct database whose name ends in `_test`; it applies a migration and does not reset it.
 
 From PowerShell at the repository root, configure your own local PostgreSQL URLs in your session. Replace placeholders with credentials you created locally; never commit them. The API and Alembic load `backend/.env` automatically; process environment variables take precedence.
 
 ```powershell
 python -m venv backend/.venv
 backend/.venv/Scripts/python -m pip install -r backend/requirements.txt
-$env:DATABASE_URL = 'postgresql+psycopg://intentlock:YOUR_LOCAL_PASSWORD@127.0.0.1:5433/intentlock_dev'
-$env:INTENTLOCK_TEST_DATABASE_URL = 'postgresql+psycopg://intentlock:YOUR_LOCAL_PASSWORD@127.0.0.1:5433/intentlock_test'
+# Configure DATABASE_URL and INTENTLOCK_TEST_DATABASE_URL in private backend/.env.
+# Set a private random SESSION_SECRET of at least 32 characters in that file.
+# For an ephemeral local session secret instead (sessions end on restart):
+$env:SESSION_SECRET = [Convert]::ToBase64String([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(48))
 Set-Location backend
 .venv/Scripts/python -m alembic upgrade head
 .venv/Scripts/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1
@@ -52,29 +54,49 @@ Run checks sequentially on an 8 GB machine, with the frontend dev server stopped
 
 ```powershell
 Set-Location backend
+.venv/Scripts/python -m pip check
 .venv/Scripts/python -m ruff check .
 .venv/Scripts/python -m pytest -q
 Set-Location ../frontend
 npm run lint
 npm run typecheck
+npm run test
 npm run build
+npm audit --audit-level=low
 ```
 
-The migration test is skipped if `INTENTLOCK_TEST_DATABASE_URL` is absent. Confirm it ran against the designated disposable PostgreSQL database before claiming migration verification. No SQLite substitute is used. A clean dependency installation remains pending. CI has not been observed. There is no real delivery, provider integration, authorized case handling, policy enforcement or outbox yet; the mode endpoint describes the intended safe operating mode, not a completed workflow. The 120 matrix scenarios remain unrun.
+The database tests require `INTENTLOCK_TEST_DATABASE_URL` to designate the separate PostgreSQL `intentlock_test` database. The test migration applies incremental migrations; it does not reset the development database. Never point the test URL at development. The npm lockfile records the frontend dependency tree; `backend/requirements-windows.lock` records the Windows Python environment. Keep `.env`, passwords and personal settings private. No real delivery, external model or paid provider is used.
 
-The npm lockfile records the frontend dependency tree. `backend/requirements-windows.lock` records the locally installed Python 3.14 environment; a clean installation and cross-platform lock have not yet been validated. The API and Alembic load `backend/.env` without overriding process environment variables. Keep the port in your private `.env` consistent with your PostgreSQL service. The loader and process-variable precedence have been tested; a clean installation remains unverified.
+## Synthetic workspace
+
+After migrating the local `intentlock_dev` database on port 5433, run the following explicitly from `backend`:
+
+```powershell
+.venv/Scripts/python -m scripts.seed_demo
+```
+
+The seed prompts without echo for a separate password (at least 16 characters) for each new synthetic account. It creates only missing deterministic fixtures and does not overwrite existing credentials. Each tenant has four operators, two reviewers, one auditor, two scoped agents, 30 fictional contacts, 50 cases and 20 restricted notes. The tenant identifiers are `intentlock-demo-north` and `intentlock-demo-south`. Logins follow `north.operator1@example.invalid` through `north.operator4@example.invalid`, `north.reviewer1@example.invalid`, `north.reviewer2@example.invalid` and `north.auditor1@example.invalid`; replace `north` with `south` for the other tenant. Use the password entered for that account during seeding.
+
+An earlier seed run accepted one shared password; it does not change existing hashes on rerun. To assign distinct passwords to existing demo accounts, explicitly run the following for each chosen synthetic login; the password is read privately, and that account's existing sessions are revoked. This command refuses non-development environments and any database other than local `intentlock_dev` on port 5433. It is never run automatically.
+
+```powershell
+.venv/Scripts/python -m scripts.reset_demo_password north.operator1@example.invalid
+```
+
+Sign in at `/login`. Operators see only cases allowed by their tenant, team and assignment, and the overview aggregates that same authorized scope. Reviewers and auditors see their real roles and an unavailable state for case access; review and audit interfaces remain future work. Search, status and priority filters, pagination, session expiry and logout are connected to the backend. The browser stores no session token in local storage. The application runs in simulation mode; no proposal delivery or external message is performed.
+
 
 
 ## Identity storage
 
 Migration `0002_identity_schema` adds users, memberships, tenant-scoped roles and role assignments, permissions, sessions, agents and agent scopes. Composite foreign keys prevent cross-tenant role and agent assignments and bind each session to its actual user membership. The migration extends the existing tenant table without resetting data. Apply it using `python -m alembic upgrade head` from `backend` after selecting the intended database.
 
-Authentication and server-side sessions are implemented. Permission enforcement, fixture seeding and protected case routes are not implemented yet. `password_hash` stores a hash supplied by the future authentication service; the database does not hash passwords. The test suite migrates the designated test database and uses transaction rollback for its synthetic data. Never point `INTENTLOCK_TEST_DATABASE_URL` at development data.
+Authentication, server-side sessions, permission enforcement, fixture seeding and protected case routes are implemented. `password_hash` stores a hash supplied by the future authentication service; the database does not hash passwords. The test suite migrates the designated test database and uses transaction rollback for its synthetic data. Never point `INTENTLOCK_TEST_DATABASE_URL` at development data.
 
 
 ## Enterprise resources
 
-Migration `0003_enterprise_resources` adds tenant-scoped contacts, support cases and separate internal notes. Composite foreign keys prevent references to contacts, cases and memberships in another tenant. `PublicCase` explicitly projects public fields; `RestrictedNote` is a separate schema and does not itself authorize access. No resource API or authorization is provided yet.
+Migration `0003_enterprise_resources` adds tenant-scoped contacts, support cases and separate internal notes. Composite foreign keys prevent references to contacts, cases and memberships in another tenant. `PublicCase` explicitly projects public fields; `RestrictedNote` is a separate schema and does not itself authorize access. Scoped case read endpoints apply server-side authorization.
 
 Contacts and cases use SQLAlchemy optimistic version checking on ORM flush. PostgreSQL triggers require every UPDATE to advance the version by exactly one, including raw SQL and bulk updates; they also set `updated_at`. For raw SQL or bulk updates, callers must include both an expected-version predicate and `version = version + 1`, and verify the affected row count. The trigger rejects a missing increment but cannot prevent lost updates by blind SQL that increments without a predicate. Database owners can bypass triggers; direct database access remains trusted. Internal notes are separate and have no automatic version control.
 
@@ -144,7 +166,7 @@ Each protected request resolves the current session, active user and membership,
 | AUDITOR | `audit.read`, `receipts.read` |
 | Agent | Explicit agent scopes only; no approval, audit or dispatch tool |
 
-`GET /api/v1/cases?limit=25&cursor=<uuid>` returns a bounded page (1–100) and an optional next cursor. `GET /api/v1/cases/{uuid}` returns a public projection. Both require a current session and `cases.read`; queries are restricted to the authenticated tenant and team, and an assigned case is visible only to its assigned membership. Inaccessible and nonexistent case IDs both return 404. Public results exclude contact destinations and internal notes. Missing permission returns 403; missing or revoked session returns 401; unavailable authorization or audit storage returns 503.
+`GET /api/v1/cases?limit=25&cursor=<uuid>` returns a bounded page (1–100) and an optional next cursor; optional `q`, `status`, and `priority` filters are applied server-side. `GET /api/v1/cases/summary` aggregates the same authorized scope. `GET /api/v1/cases/{uuid}` returns a public projection. Both require a current session and `cases.read`; queries are restricted to the authenticated tenant and team, and an assigned case is visible only to its assigned membership. Inaccessible and nonexistent case IDs both return 404. Public results exclude contact destinations and internal notes. Missing permission returns 403; missing or revoked session returns 401; unavailable authorization or audit storage returns 503.
 
 The reusable agent decision service accepts an agent identifier only from trusted server configuration; no public or model-supplied agent selector is implemented. It rechecks the human membership and permissions, agent tenant and active state, agent scope, tool allowlist and case scope. Allowed proposal-tool decisions remain `REVIEW`, never approval. Agent audit events are written within the caller's transaction; a future adapter must commit denial events before returning and fail closed if the audit write fails.
 
@@ -155,4 +177,4 @@ The documented runtime role still needs separately reviewed read grants for auth
 The eight REST read scenarios were run against PostgreSQL; redacted observations are recorded in `docs/evidence/phase-2-3-rest.json` separately from the expected-results fixture CSV. The mock outbox table does not yet exist, so a row count was not queried.
 
 
-Migration `0006_authorization_reasons` extends the audit reason allowlist; apply it to a chosen database with Alembic before using the case endpoints. The Phase 2.3 local PostgreSQL suite passed 53 tests. The project-owned Alembic path-separator warning was corrected; remaining Python 3.14 deprecation warnings originate in the installed FastAPI and Starlette dependencies. No matrix scenarios beyond the eight recorded reads were executed.
+Migration `0006_authorization_reasons` extends the audit reason allowlist; apply it to a chosen database with Alembic before using the case endpoints. The Phase 2.3 local PostgreSQL suite passed 53 tests; later test results are recorded in the private progress tracker. The project-owned Alembic path-separator warning was corrected; remaining Python 3.14 deprecation warnings originate in the installed FastAPI and Starlette dependencies. No matrix scenarios beyond the eight recorded reads were executed.

@@ -1,0 +1,23 @@
+{
+  "milestone": "Phase 2.4",
+  "development_database": "intentlock_dev on 127.0.0.1:5433",
+  "migration_head": "0006_authorization_reasons",
+  "development_seed_verification": {
+    "tenant_slugs": ["intentlock-demo-north", "intentlock-demo-south"],
+    "per_tenant": {"operators": 4, "reviewers": 2, "auditors": 1, "agents": 2, "contacts": 30, "cases": 50, "restricted_notes": 20},
+    "cross_tenant_case_relationship_mismatches": 0,
+    "repeat_seed_preserved_counts": true,
+    "repeat_seed_transaction": "rolled back"
+  },
+  "automated_verification": {
+    "postgresql_test_database": "intentlock_test on 127.0.0.1:5433",
+    "backend_tests_passed": 59,
+    "frontend_api_tests_passed": 4,
+    "ruff": "passed",
+    "pip_check": "passed",
+    "frontend_lint_typecheck_build": "passed",
+    "npm_audit": "zero vulnerabilities"
+  },
+  "browser_observation": "Local unauthenticated login page visually inspected; no development-account login or authenticated page was inspected.",
+  "limitations": ["Existing development demo-account passwords were not accessed or tested.", "The earlier seed run used one shared demo password; reset is explicit and interactive.", "Separate database runtime role grants remain unverified.", "This record does not claim any additional test-matrix scenarios. New frontend screenshot files were not saved."]
+}
