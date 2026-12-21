@@ -2,7 +2,7 @@
 
 What happens when a customer's email changes after a reviewer approves an AI-generated reply? IntentLock is designed to stop the send, show what changed and require a fresh review.
 
-**Status** · Design and acceptance criteria. Application implementation is pending. All examples use synthetic data and a mock outbox.
+**Status** · Phase 1 foundation is in progress. Health endpoints, a tenant migration and an initial shell have been checked against local PostgreSQL. Review, dispatch and a working mock outbox are future milestones. All examples use synthetic data.
 
 ## Planned demonstration
 
@@ -20,3 +20,46 @@ What happens when a customer's email changes after a reviewer approves an AI-gen
 - [Implementation milestones and release checks](docs/05-DELIVERY.md)
 
 The [test matrix](tests/fixtures/intentlock_matrix.csv) specifies 30 scenarios across two tenants and two interfaces. All 120 planned cases are unrun. The default simulation is designed to require no cloud credentials or local model.
+
+
+## Local development on Windows
+
+Prerequisites: Python 3.14, Node.js 24, npm and a local PostgreSQL service. Install these independently; no Docker, model, GPU, provider key or paid service is required. Use a PostgreSQL role with permission to create tables in two **separately created** empty databases, `intentlock_dev` and `intentlock_test`. Do not use an existing database with valuable data. The test migration only accepts a distinct database whose name ends in `_test`; it applies a migration and does not reset it.
+
+From PowerShell at the repository root, configure your own local PostgreSQL URLs in your session. Replace placeholders with credentials you created locally; never commit them. The API and Alembic load `backend/.env` automatically; process environment variables take precedence.
+
+```powershell
+python -m venv backend/.venv
+backend/.venv/Scripts/python -m pip install -r backend/requirements.txt
+$env:DATABASE_URL = 'postgresql+psycopg://intentlock:YOUR_LOCAL_PASSWORD@127.0.0.1:5433/intentlock_dev'
+$env:INTENTLOCK_TEST_DATABASE_URL = 'postgresql+psycopg://intentlock:YOUR_LOCAL_PASSWORD@127.0.0.1:5433/intentlock_test'
+Set-Location backend
+.venv/Scripts/python -m alembic upgrade head
+.venv/Scripts/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1
+```
+
+In another PowerShell terminal from the repository root:
+
+```powershell
+Set-Location frontend
+npm ci --ignore-scripts
+npm run dev
+```
+
+Open http://127.0.0.1:3000. The API listens at http://127.0.0.1:8000; probes are `/api/v1/health/live`, `/api/v1/health/ready` and `/api/v1/system/mode`. The UI forwards only `/api/v1` to the fixed local API. Stop each server with Ctrl+C. Stop only the PostgreSQL service you started for this project using your normal service controls. For Unix-like systems, use `python3 -m venv backend/.venv` and replace `.venv/Scripts/python` with `.venv/bin/python`; export the same environment variables.
+
+Run checks sequentially on an 8 GB machine, with the frontend dev server stopped before the build:
+
+```powershell
+Set-Location backend
+.venv/Scripts/python -m ruff check .
+.venv/Scripts/python -m pytest -q
+Set-Location ../frontend
+npm run lint
+npm run typecheck
+npm run build
+```
+
+The migration test is skipped if `INTENTLOCK_TEST_DATABASE_URL` is absent. Confirm it ran against the designated disposable PostgreSQL database before claiming migration verification. No SQLite substitute is used. A clean dependency installation remains pending. CI has not been observed. There is no real delivery, provider integration, authentication, case handling, policy enforcement or outbox yet; the mode endpoint describes the intended safe operating mode, not a completed workflow. The 120 matrix scenarios remain unrun.
+
+The npm lockfile records the frontend dependency tree. `backend/requirements-windows.lock` records the locally installed Python 3.14 environment; a clean installation and cross-platform lock have not yet been validated. The API and Alembic load `backend/.env` without overriding process environment variables. Keep the port in your private `.env` consistent with your PostgreSQL service. The loader and process-variable precedence have been tested; a clean installation remains unverified.
