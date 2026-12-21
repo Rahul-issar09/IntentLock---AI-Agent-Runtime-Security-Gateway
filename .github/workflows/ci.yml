@@ -23,7 +23,7 @@ jobs:
           python-version: '3.12'
       - run: pip install -r requirements.txt
         working-directory: backend
-      - run: ruff check . && pytest -q
+      - run: ruff check . && python -m pytest -q
         working-directory: backend
         env:
           INTENTLOCK_TEST_DATABASE_URL: postgresql+psycopg://intentlock:test-only@127.0.0.1:5432/intentlock_test
