@@ -2,7 +2,7 @@
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, ForeignKeyConstraint, Index, Integer, MetaData, String, UniqueConstraint, func, text
+from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, ForeignKeyConstraint, Index, Integer, MetaData, String, Text, UniqueConstraint, func, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -102,3 +102,43 @@ class AgentScope(Base):
     tenant_id: Mapped[UUID] = mapped_column(primary_key=True)
     agent_id: Mapped[UUID] = mapped_column(primary_key=True)
     permission_id: Mapped[UUID] = mapped_column(ForeignKey("permissions.id", ondelete="RESTRICT"), primary_key=True)
+
+
+class Contact(CreatedAtMixin, UpdatedAtMixin, Base):
+    __tablename__ = "contacts"
+    __table_args__ = (UniqueConstraint("tenant_id", "id"), CheckConstraint("version > 0", name="version_positive"), Index("ix_contacts_tenant_active", "tenant_id", "active"))
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    tenant_id: Mapped[UUID] = mapped_column(ForeignKey("tenants.id", ondelete="RESTRICT"), nullable=False)
+    display_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    email: Mapped[str] = mapped_column(String(320), nullable=False)
+    verified: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
+    version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
+    __mapper_args__ = {"version_id_col": version}
+
+
+class SupportCase(CreatedAtMixin, UpdatedAtMixin, Base):
+    __tablename__ = "support_cases"
+    __table_args__ = (UniqueConstraint("tenant_id", "id"), UniqueConstraint("tenant_id", "reference"), ForeignKeyConstraint(["tenant_id", "contact_id"], ["contacts.tenant_id", "contacts.id"], ondelete="RESTRICT"), ForeignKeyConstraint(["tenant_id", "assigned_membership_id"], ["memberships.tenant_id", "memberships.id"], ondelete="RESTRICT"), CheckConstraint("status IN ('open', 'closed')", name="status_valid"), CheckConstraint("priority IN ('low', 'normal', 'high', 'urgent')", name="priority_valid"), CheckConstraint("version > 0", name="version_positive"), Index("ix_support_cases_tenant_status", "tenant_id", "status"))
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    tenant_id: Mapped[UUID] = mapped_column(ForeignKey("tenants.id", ondelete="RESTRICT"), nullable=False)
+    reference: Mapped[str] = mapped_column(String(80), nullable=False)
+    contact_id: Mapped[UUID] = mapped_column(nullable=False)
+    assigned_team: Mapped[str] = mapped_column(String(80), nullable=False)
+    assigned_membership_id: Mapped[UUID | None] = mapped_column(nullable=True)
+    title: Mapped[str] = mapped_column(String(240), nullable=False)
+    public_description: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, server_default=text("'open'"))
+    priority: Mapped[str] = mapped_column(String(16), nullable=False, server_default=text("'normal'"))
+    version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
+    __mapper_args__ = {"version_id_col": version}
+
+
+class InternalNote(CreatedAtMixin, UpdatedAtMixin, Base):
+    __tablename__ = "internal_notes"
+    __table_args__ = (ForeignKeyConstraint(["tenant_id", "case_id"], ["support_cases.tenant_id", "support_cases.id"], ondelete="RESTRICT"), ForeignKeyConstraint(["tenant_id", "author_membership_id"], ["memberships.tenant_id", "memberships.id"], ondelete="RESTRICT"), Index("ix_internal_notes_tenant_case", "tenant_id", "case_id"))
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    tenant_id: Mapped[UUID] = mapped_column(nullable=False)
+    case_id: Mapped[UUID] = mapped_column(nullable=False)
+    author_membership_id: Mapped[UUID] = mapped_column(nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
