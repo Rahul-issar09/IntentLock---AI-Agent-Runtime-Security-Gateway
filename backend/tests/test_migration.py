@@ -21,5 +21,9 @@ def test_postgres_migration(monkeypatch):
         assert "tenants" in inspect(engine).get_table_names()
         from app.main import database_ready
         assert database_ready()
+        from app import main
+        from unittest.mock import Mock
+        monkeypatch.setattr(main.ScriptDirectory, "from_config", Mock(return_value=Mock(get_heads=lambda: ["future_revision"])))
+        assert not database_ready()
     finally:
         engine.dispose()

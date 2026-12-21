@@ -1,4 +1,10 @@
 import os
+from pathlib import Path
+
+from alembic.config import Config
+from alembic.runtime.migration import MigrationContext
+from alembic.script import ScriptDirectory
+from alembic.util import CommandError
 
 from fastapi import FastAPI, Response
 from sqlalchemy import create_engine, text
@@ -19,10 +25,13 @@ def database_ready() -> bool:
     try:
         engine = create_engine(url, connect_args={"connect_timeout": 2})
         with engine.connect() as connection:
-            revision = connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one_or_none()
+            config = Config()
+            config.set_main_option("script_location", str(Path(__file__).resolve().parent.parent / "migrations"))
+            heads = set(ScriptDirectory.from_config(config).get_heads())
+            revision = set(MigrationContext.configure(connection).get_current_heads())
             tenant_table = connection.execute(text("SELECT to_regclass('public.tenants') IS NOT NULL")).scalar_one()
-            return revision == "0001_tenants" and bool(tenant_table)
-    except (SQLAlchemyError, ValueError, ImportError):
+            return bool(heads) and revision == heads and bool(tenant_table)
+    except (SQLAlchemyError, ValueError, ImportError, CommandError, OSError):
         return False
     finally:
         if engine is not None:
