@@ -77,3 +77,29 @@ The schema is storage only: authentication, session issuance, permission enforce
 Migration `0003_enterprise_resources` adds tenant-scoped contacts, support cases and separate internal notes. Composite foreign keys prevent references to contacts, cases and memberships in another tenant. `PublicCase` explicitly projects public fields; `RestrictedNote` is a separate schema and does not itself authorize access. No resource API or authorization is provided yet.
 
 Contacts and cases use SQLAlchemy optimistic version checking on ORM flush. PostgreSQL triggers require every UPDATE to advance the version by exactly one, including raw SQL and bulk updates; they also set `updated_at`. For raw SQL or bulk updates, callers must include both an expected-version predicate and `version = version + 1`, and verify the affected row count. The trigger rejects a missing increment but cannot prevent lost updates by blind SQL that increments without a predicate. Database owners can bypass triggers; direct database access remains trusted. Internal notes are separate and have no automatic version control.
+
+
+## Security persistence foundation
+
+Migration `0004_security_foundation` adds tenant-scoped `security_policies`, `action_proposals`, `proposal_snapshots` and `audit_events`. A policy revision has immutable content and an author; only its active flag may change. Revisions increase per tenant and a partial unique index permits at most one active revision. Future policy services must validate input against `PolicyConfig` and revalidate the active revision before any action.
+
+A proposal starts as `PENDING`; PostgreSQL sets its five-minute deadline. The database allows lifecycle labels for future services, but does not implement or authorize transitions. A tenant, actor, operation and request key have a unique constraint. The future service must compute a canonical request fingerprint, compare it on retries and reject changed payloads. This storage constraint alone is not replay protection for execution.
+
+Each committed proposal requires one immutable snapshot, bound to its tenant and checked against the current stored contact, case, agent, membership and policy when inserted. Snapshot and audit UPDATE, DELETE and TRUNCATE are blocked by PostgreSQL triggers. Triggers also protect policy history. These controls constrain ordinary application SQL, including when the current demo database user owns the tables; a database administrator or table owner who can disable triggers remains trusted. A separate runtime role with only the required audit INSERT and SELECT privileges is still needed and has not been provisioned or validated; migrations must use a distinct privileged role. Do not grant the runtime role table ownership, UPDATE, DELETE, TRUNCATE or trigger-management privileges.
+
+Audit metadata is limited to known channel and operation values, reason codes are enumerated, and user content is not accepted as metadata. The database cannot prevent a privileged writer from misusing other fields outside this contract; the future application must validate through `AuditMetadata` and never log prompts, addresses, credentials, notes or drafts. Indexes cover proposal status and expiry, tenant audit time, correlation ID, tenant actor/agent time, policy revisions and scoped idempotency. No real delivery, approval endpoint or policy engine exists yet.
+
+```mermaid
+erDiagram
+    TENANTS ||--o{ SECURITY_POLICIES : owns
+    MEMBERSHIPS ||--o{ SECURITY_POLICIES : authors
+    TENANTS ||--o{ ACTION_PROPOSALS : owns
+    MEMBERSHIPS ||--o{ ACTION_PROPOSALS : requests
+    AGENTS ||--o{ ACTION_PROPOSALS : proposes
+    SUPPORT_CASES ||--o{ ACTION_PROPOSALS : references
+    CONTACTS ||--o{ ACTION_PROPOSALS : destination
+    SECURITY_POLICIES ||--o{ ACTION_PROPOSALS : governs
+    ACTION_PROPOSALS ||--|| PROPOSAL_SNAPSHOTS : has
+    TENANTS ||--o{ AUDIT_EVENTS : records
+    ACTION_PROPOSALS o|--o{ AUDIT_EVENTS : referenced_by
+```
