@@ -3,10 +3,11 @@
 import logging
 from time import perf_counter_ns
 from uuid import UUID
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -41,6 +42,9 @@ def list_cases(
     request: Request,
     limit: int = Query(default=25, ge=1, le=100),
     cursor: UUID | None = None,
+    q: str | None = Query(default=None, min_length=1, max_length=120),
+    status: Literal["open", "closed"] | None = None,
+    priority: Literal["low", "normal", "high", "urgent"] | None = None,
     principal: Principal = Depends(require_permission("cases.read")),
     db: Session = Depends(get_db),
 ):
@@ -54,12 +58,72 @@ def list_cases(
         )
         if cursor is not None:
             stmt = stmt.where(SupportCase.id > cursor)
+        if q is not None:
+            stmt = stmt.where(
+                SupportCase.reference.icontains(q, autoescape=True)
+                | SupportCase.title.icontains(q, autoescape=True)
+            )
+        if status is not None:
+            stmt = stmt.where(SupportCase.status == status)
+        if priority is not None:
+            stmt = stmt.where(SupportCase.priority == priority)
         rows = list(db.scalars(stmt))
         more = len(rows) > limit
         items = [PublicCase.model_validate(row) for row in rows[:limit]]
         finish(db, principal, Decision(True, "READ_OK"), started)
         response.headers["Cache-Control"] = "no-store"
         return CasePage(items=items, next_cursor=items[-1].id if more else None)
+    except SQLAlchemyError:
+        db.rollback()
+        logger.warning("authorization_unavailable")
+        raise HTTPException(
+            status_code=503, detail="Authorization unavailable"
+        ) from None
+
+
+class CaseSummary(BaseModel):
+    total: int
+    open: int
+    closed: int
+    priorities: dict[str, int]
+    recent: list[PublicCase]
+
+
+@router.get("/summary", response_model=CaseSummary)
+def case_summary(
+    response: Response,
+    request: Request,
+    principal: Principal = Depends(require_permission("cases.read")),
+    db: Session = Depends(get_db),
+):
+    started = getattr(request.state, "authorization_started", perf_counter_ns())
+    try:
+        groups = db.execute(
+            select(SupportCase.status, SupportCase.priority, func.count())
+            .where(*case_scope(principal))
+            .group_by(SupportCase.status, SupportCase.priority)
+        ).all()
+        statuses = {"open": 0, "closed": 0}
+        priorities = {"low": 0, "normal": 0, "high": 0, "urgent": 0}
+        for status, priority, count in groups:
+            statuses[status] += count
+            priorities[priority] += count
+        recent = db.scalars(
+            select(SupportCase)
+            .where(*case_scope(principal))
+            .order_by(SupportCase.created_at.desc(), SupportCase.id.desc())
+            .limit(5)
+        ).all()
+        result = CaseSummary(
+            total=sum(statuses.values()),
+            open=statuses["open"],
+            closed=statuses["closed"],
+            priorities=priorities,
+            recent=[PublicCase.model_validate(row) for row in recent],
+        )
+        finish(db, principal, Decision(True, "READ_OK"), started)
+        response.headers["Cache-Control"] = "no-store"
+        return result
     except SQLAlchemyError:
         db.rollback()
         logger.warning("authorization_unavailable")

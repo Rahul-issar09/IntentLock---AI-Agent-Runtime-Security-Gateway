@@ -39,6 +39,9 @@ class SessionOutput(BaseModel):
     membership_id: UUID
     tenant_id: UUID
     tenant: str
+    login: str
+    roles: list[str]
+    permissions: list[str]
     csrf_token: str
 
 
@@ -190,13 +193,19 @@ def valid(row) -> bool:
     )
 
 
-def output(row, token: str) -> SessionOutput:
+def output(row, token: str, db: Session) -> SessionOutput:
+    from app.authorization import grants
+
     _, user, membership, tenant = row
+    roles, permissions = grants(db, membership)
     return SessionOutput(
         user_id=user.id,
         membership_id=membership.id,
         tenant_id=tenant.id,
         tenant=tenant.slug,
+        login=user.login,
+        roles=sorted(roles),
+        permissions=sorted(permissions),
         csrf_token=csrf(token),
     )
 
@@ -268,7 +277,7 @@ def login(
         audit(db, membership, "SESSION_CREATED", "ALLOW")
         db.flush()
         tenant = db.get(Tenant, membership.tenant_id)
-        payload = output((current, user, membership, tenant), token)
+        payload = output((current, user, membership, tenant), token, db)
         db.commit()
     except SQLAlchemyError:
         db.rollback()
@@ -306,7 +315,7 @@ def current(request: Request, response: Response, db: Session = Depends(get_db))
                 db.commit()
             raise HTTPException(status_code=401, detail="Authentication required")
         response.headers["Cache-Control"] = "no-store"
-        return output(row, token)
+        return output(row, token, db)
     except SQLAlchemyError:
         db.rollback()
         raise HTTPException(
