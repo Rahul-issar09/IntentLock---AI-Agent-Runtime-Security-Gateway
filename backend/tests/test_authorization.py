@@ -432,3 +432,41 @@ def test_audit_failure_fails_closed(auth_context, monkeypatch):
 
     monkeypatch.setattr(cases, "record", fail)
     assert client.get(f"/api/v1/cases/{data['visible']}").status_code == 503
+
+
+def test_summary_and_filtered_case_lists_stay_within_scope(auth_context):
+    client, connection, ids = auth_context
+    data = prepare(auth_context, "south")
+    with Session(bind=connection, join_transaction_mode="create_savepoint") as db:
+        db.add(
+            SupportCase(
+                tenant_id=data["tenant"],
+                reference="CLOSED-2",
+                contact_id=data["other_contact"],
+                assigned_team="support",
+                title="Closed synthetic",
+                public_description="Public",
+                status="closed",
+                priority="high",
+            )
+        )
+        db.commit()
+    logged = login(client, ids)
+    assert logged.status_code == 200
+    assert logged.json()["login"] == ids["login"]
+    assert logged.json()["roles"] == ["OPERATOR"]
+    assert "cases.read" in logged.json()["permissions"]
+    summary = client.get("/api/v1/cases/summary")
+    assert summary.status_code == 200
+    assert summary.json()["total"] == 2
+    assert summary.json()["open"] == 1 and summary.json()["closed"] == 1
+    assert summary.json()["priorities"]["high"] == 1
+    assert "Foreign" not in summary.text and "example.invalid" not in summary.text
+    result = client.get(
+        "/api/v1/cases", params={"status": "closed", "priority": "high", "q": "CLOSED"}
+    )
+    assert result.status_code == 200
+    assert [item["reference"] for item in result.json()["items"]] == ["CLOSED-2"]
+    assert client.get("/api/v1/cases", params={"q": "Foreign"}).json()["items"] == []
+    assert client.get("/api/v1/cases", params={"q": "%"}).json()["items"] == []
+    assert client.get("/api/v1/cases", params={"status": "invalid"}).status_code == 422
