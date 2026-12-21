@@ -1,8 +1,19 @@
 # IntentLock — AI Agent Runtime Security Gateway
 
-What happens when a customer's email changes after a reviewer approves an AI-generated reply? IntentLock is designed to stop the send, show what changed and require a fresh review.
+IntentLock is an in-development security gateway for AI-assisted enterprise workflows. It is designed to keep authorization, tenant boundaries and human review under server control, even when an AI agent proposes an action.
 
-**Status** · The synthetic enterprise environment, server-side authentication and scoped case workspace are implemented. Review, dispatch and a working mock outbox are future milestones. All examples use synthetic data.
+**Current status: Phase 2.4.** The local synthetic enterprise environment, server-side authentication, scoped case APIs and authenticated workspace are implemented. The policy and proposal engine, human review, dispatch and working mock outbox remain future milestones. All demo data is synthetic.
+
+## What works today
+
+- **Tenant-scoped access:** server-side role and permission checks restrict case reads by tenant, team and assignment. Agent identities have explicit permission scopes.
+- **Secure local sessions:** Argon2id password hashes, HttpOnly session cookies, expiration, revocation, CSRF checks and generic authentication errors.
+- **Synthetic enterprise data:** two isolated tenants with fictional accounts, contacts, support cases, agents and restricted internal notes. The explicit seed preserves existing credentials.
+- **Authenticated workspace:** a responsive login, dashboard and protected case views backed by the API, with search, filters, pagination and session handling.
+- **Security persistence:** PostgreSQL migrations provide tenant-aware relationships, policy revisions, proposal snapshots and audit events. Storage alone does not implement the future review or dispatch workflow.
+- **Simulation-first development:** the current setup needs no model download, provider key, paid service or external delivery.
+
+The application uses FastAPI and SQLAlchemy with PostgreSQL on the backend, and Next.js and TypeScript on the frontend. The development profile is intended to run on an 8 GB laptop.
 
 ## Planned demonstration
 
@@ -91,7 +102,7 @@ Sign in at `/login`. Operators see only cases allowed by their tenant, team and 
 
 Migration `0002_identity_schema` adds users, memberships, tenant-scoped roles and role assignments, permissions, sessions, agents and agent scopes. Composite foreign keys prevent cross-tenant role and agent assignments and bind each session to its actual user membership. The migration extends the existing tenant table without resetting data. Apply it using `python -m alembic upgrade head` from `backend` after selecting the intended database.
 
-Authentication, server-side sessions, permission enforcement, fixture seeding and protected case routes are implemented. `password_hash` stores a hash supplied by the future authentication service; the database does not hash passwords. The test suite migrates the designated test database and uses transaction rollback for its synthetic data. Never point `INTENTLOCK_TEST_DATABASE_URL` at development data.
+Authentication, server-side sessions, permission enforcement, fixture seeding and protected case routes are implemented. The authentication service hashes passwords before storing them in `password_hash`; the database does not hash passwords itself. The test suite migrates the designated test database and uses transaction rollback for its synthetic data. Never point `INTENTLOCK_TEST_DATABASE_URL` at development data.
 
 
 ## Enterprise resources
