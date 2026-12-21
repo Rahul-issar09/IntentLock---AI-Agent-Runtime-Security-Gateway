@@ -60,7 +60,7 @@ npm run typecheck
 npm run build
 ```
 
-The migration test is skipped if `INTENTLOCK_TEST_DATABASE_URL` is absent. Confirm it ran against the designated disposable PostgreSQL database before claiming migration verification. No SQLite substitute is used. A clean dependency installation remains pending. CI has not been observed. There is no real delivery, provider integration, authentication, case handling, policy enforcement or outbox yet; the mode endpoint describes the intended safe operating mode, not a completed workflow. The 120 matrix scenarios remain unrun.
+The migration test is skipped if `INTENTLOCK_TEST_DATABASE_URL` is absent. Confirm it ran against the designated disposable PostgreSQL database before claiming migration verification. No SQLite substitute is used. A clean dependency installation remains pending. CI has not been observed. There is no real delivery, provider integration, authorized case handling, policy enforcement or outbox yet; the mode endpoint describes the intended safe operating mode, not a completed workflow. The 120 matrix scenarios remain unrun.
 
 The npm lockfile records the frontend dependency tree. `backend/requirements-windows.lock` records the locally installed Python 3.14 environment; a clean installation and cross-platform lock have not yet been validated. The API and Alembic load `backend/.env` without overriding process environment variables. Keep the port in your private `.env` consistent with your PostgreSQL service. The loader and process-variable precedence have been tested; a clean installation remains unverified.
 
@@ -69,7 +69,7 @@ The npm lockfile records the frontend dependency tree. `backend/requirements-win
 
 Migration `0002_identity_schema` adds users, memberships, tenant-scoped roles and role assignments, permissions, sessions, agents and agent scopes. Composite foreign keys prevent cross-tenant role and agent assignments and bind each session to its actual user membership. The migration extends the existing tenant table without resetting data. Apply it using `python -m alembic upgrade head` from `backend` after selecting the intended database.
 
-The schema is storage only: authentication, session issuance, permission enforcement, fixture seeding and protected application routes are not implemented yet. `password_hash` stores a hash supplied by the future authentication service; the database does not hash passwords. The test suite migrates the designated test database and uses transaction rollback for its synthetic data. Never point `INTENTLOCK_TEST_DATABASE_URL` at development data.
+Authentication and server-side sessions are implemented. Permission enforcement, fixture seeding and protected case routes are not implemented yet. `password_hash` stores a hash supplied by the future authentication service; the database does not hash passwords. The test suite migrates the designated test database and uses transaction rollback for its synthetic data. Never point `INTENTLOCK_TEST_DATABASE_URL` at development data.
 
 
 ## Enterprise resources
@@ -103,3 +103,31 @@ erDiagram
     TENANTS ||--o{ AUDIT_EVENTS : records
     ACTION_PROPOSALS o|--o{ AUDIT_EVENTS : referenced_by
 ```
+
+
+## Local authentication
+
+The backend uses Argon2id (default 19 MiB, two iterations, one lane) and stores only password hashes and digests of random session tokens. Install the updated backend requirements and migrate the intended database before using sessions. Set a private, random `SESSION_SECRET` of at least 32 characters in `backend/.env`; do not use the example placeholder. The session lasts eight hours, is bound to one user and membership, and is rechecked against current user and membership status. Signing in rotates any current session.
+
+Use `AUTH_TRUSTED_ORIGIN` for the exact frontend origin, for example `http://127.0.0.1:3000` locally. HTTP origins are restricted to localhost in development; non-development origins require HTTPS and `AUTH_COOKIE_SECURE=true`. The cookie is HttpOnly, SameSite=Strict and host-only. Login requires the configured Origin; logout requires both that Origin and the `X-CSRF-Token` returned by login or current-session. Tokens must not be put in browser storage. The existing Next rewrite forwards `/api/v1` to loopback.
+
+`POST /api/v1/session` accepts `login`, `password` and the tenant slug as `tenant`; it returns user, membership and tenant IDs, the tenant slug and CSRF token. `GET /api/v1/session` returns the same safe session context. `DELETE /api/v1/session` revokes it. Login failures return a generic 401, invalid Origin or CSRF returns 403, invalid request schemas return a generic 422, throttling returns 429 with `Retry-After`, and an unavailable database or secret returns 503. No registration route exists.
+
+Login throttling uses bounded, process-local account and source buckets (`AUTH_RATE_LIMIT`, `AUTH_RATE_WINDOW_SECONDS`, `AUTH_RATE_MAX_ENTRIES`). It resets on restart and does not coordinate across workers. The Next rewrite makes the backend see the proxy as the source; do not trust forwarded headers without a separately configured trusted-proxy boundary. Unauthenticated failures and rate limits produce generic process log events without identity or request body, because the tenant cannot be authenticated. Successful logins, session creation, authenticated invalidation and logout write tenant-scoped audit events in the same database transaction; failed unauthenticated attempts cannot be safely assigned to a tenant audit record. Event duration is currently a zero placeholder.
+
+To create a synthetic development account, first provision an existing fictional tenant and verify `DATABASE_URL` points to the intended development database. From `backend`, run `.venv/Scripts/python -m scripts.create_synthetic_user`; the prompt accepts only an `@example.invalid` login and reads the password without echoing it. It does not create roles or grant authorization. Do not commit `.env` or any credentials.
+
+### Database runtime permissions
+
+Use a migration owner distinct from a non-owner runtime login. After an administrator creates those roles using their normal local procedure, grant the runtime role schema USAGE, SELECT on `tenants`, `users`, `memberships`, `sessions` and `audit_events`, INSERT on `sessions`, UPDATE of `sessions.revoked_at` and `users.password_hash`, and INSERT on `audit_events`. Do not grant audit UPDATE, DELETE or TRUNCATE, table ownership, schema CREATE or membership in an owner role. For example, an administrator can substitute the exact pre-created runtime role identifier into these commands:
+
+```sql
+GRANT USAGE ON SCHEMA public TO intentlock_runtime;
+GRANT SELECT ON tenants, users, memberships, sessions, audit_events TO intentlock_runtime;
+GRANT INSERT ON sessions TO intentlock_runtime;
+GRANT UPDATE (revoked_at) ON sessions TO intentlock_runtime;
+GRANT UPDATE (password_hash) ON users TO intentlock_runtime;
+GRANT INSERT ON audit_events TO intentlock_runtime;
+```
+
+Check effective grants, including inherited and PUBLIC privileges, before use. This setup has not been applied to the local database: the test user cannot create roles, so runtime-role isolation remains unverified. PostgreSQL table owners and administrators remain trusted. No existing privileges were revoked.
