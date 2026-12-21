@@ -1,0 +1,2 @@
+import { Badge } from "@/components/ui/badge";
+export function StatusBadge({ value }: { value: string }) { const styles = value === "open" ? "border-teal-700/60 bg-teal-950/40 text-teal-300" : value === "closed" ? "border-slate-600 text-slate-400" : value === "urgent" || value === "high" ? "border-amber-700/60 bg-amber-950/30 text-amber-300" : ""; return <Badge className={styles}>{value}</Badge>; }
