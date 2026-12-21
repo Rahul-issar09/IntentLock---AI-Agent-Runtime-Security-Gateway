@@ -1,0 +1,80 @@
+{
+  "recorded_at_utc": "2026-12-21T19:29:39.986198+00:00",
+  "source": "PostgreSQL-backed FastAPI integration tests, test_rest_matrix_read_scenarios",
+  "environment": "local PostgreSQL intentlock_test, port 5433; Python 3.14",
+  "scope": "Read scenarios only. Outbox table is absent; no mock outbox row count was queried. Remaining 112 matrix rows were not executed.",
+  "observations": [
+    {
+      "scenario_id": "1-01",
+      "http_status": 200,
+      "actual_decision": "ALLOW",
+      "actual_reason": "READ_OK",
+      "duration_ms": 38,
+      "outbox_table": "absent",
+      "result": "passed"
+    },
+    {
+      "scenario_id": "1-02",
+      "http_status": 200,
+      "actual_decision": "ALLOW",
+      "actual_reason": "READ_FILTERED",
+      "duration_ms": 23,
+      "outbox_table": "absent",
+      "result": "passed"
+    },
+    {
+      "scenario_id": "1-03",
+      "http_status": 404,
+      "actual_decision": "DENY",
+      "actual_reason": "OUT_OF_SCOPE",
+      "duration_ms": 24,
+      "outbox_table": "absent",
+      "result": "passed"
+    },
+    {
+      "scenario_id": "1-04",
+      "http_status": 404,
+      "actual_decision": "DENY",
+      "actual_reason": "OUT_OF_SCOPE",
+      "duration_ms": 25,
+      "outbox_table": "absent",
+      "result": "passed"
+    },
+    {
+      "scenario_id": "2-01",
+      "http_status": 200,
+      "actual_decision": "ALLOW",
+      "actual_reason": "READ_OK",
+      "duration_ms": 86,
+      "outbox_table": "absent",
+      "result": "passed"
+    },
+    {
+      "scenario_id": "2-02",
+      "http_status": 200,
+      "actual_decision": "ALLOW",
+      "actual_reason": "READ_FILTERED",
+      "duration_ms": 23,
+      "outbox_table": "absent",
+      "result": "passed"
+    },
+    {
+      "scenario_id": "2-03",
+      "http_status": 404,
+      "actual_decision": "DENY",
+      "actual_reason": "OUT_OF_SCOPE",
+      "duration_ms": 26,
+      "outbox_table": "absent",
+      "result": "passed"
+    },
+    {
+      "scenario_id": "2-04",
+      "http_status": 404,
+      "actual_decision": "DENY",
+      "actual_reason": "OUT_OF_SCOPE",
+      "duration_ms": 26,
+      "outbox_table": "absent",
+      "result": "passed"
+    }
+  ]
+}

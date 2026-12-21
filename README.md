@@ -131,3 +131,28 @@ GRANT INSERT ON audit_events TO intentlock_runtime;
 ```
 
 Check effective grants, including inherited and PUBLIC privileges, before use. This setup has not been applied to the local database: the test user cannot create roles, so runtime-role isolation remains unverified. PostgreSQL table owners and administrators remain trusted. No existing privileges were revoked.
+
+
+## Case authorization
+
+Each protected request resolves the current session, active user and membership, then fetches current tenant-scoped role grants. Permissions are deny-by-default; role names do not bypass permission checks. `provision_role_definitions` is an explicit administrator operation that adds missing definitions and never assigns roles to users or removes existing grants. No development identities or roles are created on application startup.
+
+| Role | Permissions |
+|---|---|
+| OPERATOR | `cases.read`, `drafts.create`, `proposals.create` |
+| REVIEWER | `reviews.read`, `reviews.approve`, `reviews.reject` |
+| AUDITOR | `audit.read`, `receipts.read` |
+| Agent | Explicit agent scopes only; no approval, audit or dispatch tool |
+
+`GET /api/v1/cases?limit=25&cursor=<uuid>` returns a bounded page (1–100) and an optional next cursor. `GET /api/v1/cases/{uuid}` returns a public projection. Both require a current session and `cases.read`; queries are restricted to the authenticated tenant and team, and an assigned case is visible only to its assigned membership. Inaccessible and nonexistent case IDs both return 404. Public results exclude contact destinations and internal notes. Missing permission returns 403; missing or revoked session returns 401; unavailable authorization or audit storage returns 503.
+
+The reusable agent decision service accepts an agent identifier only from trusted server configuration; no public or model-supplied agent selector is implemented. It rechecks the human membership and permissions, agent tenant and active state, agent scope, tool allowlist and case scope. Allowed proposal-tool decisions remain `REVIEW`, never approval. Agent audit events are written within the caller's transaction; a future adapter must commit denial events before returning and fail closed if the audit write fails.
+
+Case decisions record a correlation ID, safe reason and measured elapsed milliseconds, rounded up to the nearest millisecond. Denials are committed before returning; an audit failure fails the read closed. If the audit database itself is unavailable, a generic process warning is emitted without resource data. No sensitive case content is included in audit metadata.
+
+The documented runtime role still needs separately reviewed read grants for authorization tables and public case data before these endpoints can use it. The existing runtime-role grants have not been changed or validated. A least-privilege deployment should restrict internal-note access to only the tenant and case ID columns needed for the existence check, rather than grant access to note content. The in-memory login throttle remains single-process and sees the Next proxy as the source; forwarded IP headers are not trusted. Revocations are rechecked on each request but are not serialized with reads already in flight. Resource mutations and final authorization under transaction locks are later milestones.
+
+The eight REST read scenarios were run against PostgreSQL; redacted observations are recorded in `docs/evidence/phase-2-3-rest.json` separately from the expected-results fixture CSV. The mock outbox table does not yet exist, so a row count was not queried.
+
+
+Migration `0006_authorization_reasons` extends the audit reason allowlist; apply it to a chosen database with Alembic before using the case endpoints. The Phase 2.3 local PostgreSQL suite passed 53 tests. The project-owned Alembic path-separator warning was corrected; remaining Python 3.14 deprecation warnings originate in the installed FastAPI and Starlette dependencies. No matrix scenarios beyond the eight recorded reads were executed.
