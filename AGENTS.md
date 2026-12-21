@@ -1,0 +1,11 @@
+# IntentLock | Codex operating instructions
+
+Read the user's current prompt, then docs/01-PRODUCT.md through docs/05-DELIVERY.md and tests/fixtures/intentlock_matrix.csv. If present, read .handoff/PROGRESS.md and .handoff/GIT.md locally. Keep all .handoff content outside commits. Treat the matrix as expected results, never executed evidence. The original ActionReview design has been superseded.
+
+Build only IntentLock in this checkout. Never touch a sibling project. Work in small, tested changes. Before editing inspect the directory and Git status, protect existing work and identify the next unfinished milestone. Never overwrite user files, remove data outside generated test fixtures, publish to an unknown remote, or log credentials. Use synthetic data only. No real messaging, payments, external tools, browser automation of a live account or production deployment. Only the explicitly selected server-side provider may receive a sanitized synthetic task when live use is enabled by the owner. No paid resources.
+
+Default to the 8 GB profile. Simulation with no provider key must work end to end. No model downloads, GPU, Redis, Kafka, Elasticsearch, mandatory Docker Desktop or separate worker for the core flow. Prioritize the REST security path before MCP, cloud and UI enhancements. Use a single application service for policy across all adapters. No model can authorize, approve or execute. Do not skip PostgreSQL concurrency tests by substituting SQLite.
+
+Each milestone should leave runnable, documented behavior and tests. If a dependency is absent, explain the exact missing check and advance independent work. Do not claim missing checks passed. Keep generated secrets and personal settings local. Stop on wrong workspace, conflicting changes or unsafe operation. Git writes require the user's selected mode. Check exit codes explicitly, especially for native processes in PowerShell. No Git operations after a failed precommit gate except inspection or correction of your own work.
+
+At each checkpoint update .handoff/PROGRESS.md if present with completed scope, commands, observed results, skipped checks, Git status and next action. Do not request approval per file. At the end provide exact local launch commands, tests, limitations, commit IDs if any, and the next milestone. Respect the stop boundary of the current user prompt.
