@@ -68,3 +68,43 @@ def test_review_record_and_transition_are_atomic_and_immutable(db, context):
             ),
             {"id": proposal.id},
         )
+
+
+@pytest.mark.parametrize("legacy_name", [False, True])
+def test_review_migrations_preserve_tenants_and_match_metadata(db, legacy_name):
+    from alembic import command
+    from alembic.autogenerate import compare_metadata
+    from alembic.config import Config
+    from alembic.migration import MigrationContext
+    from sqlalchemy import inspect
+    from app.models import Base
+
+    connection = db.connection()
+    schema = "intentlock_review_migration_" + uuid4().hex
+    connection.execute(text(f'CREATE SCHEMA "{schema}"'))
+    connection.execute(text(f'SET LOCAL search_path TO "{schema}"'))
+    config = Config("alembic.ini")
+    config.attributes["connection"] = connection
+    command.upgrade(config, "0007_proposal_reviews")
+    tenant_id = uuid4()
+    connection.execute(
+        text("INSERT INTO tenants (id,slug) VALUES (:id,'synthetic-preserved')"),
+        {"id": tenant_id},
+    )
+    if legacy_name:
+        connection.execute(
+            text(
+                "ALTER TABLE tenants RENAME CONSTRAINT uq_tenants_slug TO tenants_slug_key"
+            )
+        )
+    command.upgrade(config, "head")
+    assert (
+        connection.scalar(
+            text("SELECT slug FROM tenants WHERE id=:id"), {"id": tenant_id}
+        )
+        == "synthetic-preserved"
+    )
+    assert [
+        item["name"] for item in inspect(connection).get_unique_constraints("tenants")
+    ] == ["uq_tenants_slug"]
+    assert not compare_metadata(MigrationContext.configure(connection), Base.metadata)
