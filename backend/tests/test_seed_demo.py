@@ -16,6 +16,7 @@ from app.models import (
     MembershipRole,
     Permission,
     Role,
+    SecurityPolicy,
     SupportCase,
     Tenant,
     User,
@@ -43,6 +44,7 @@ def test_seed_is_idempotent_tenant_scoped_and_keeps_existing_hashes(db):
         return value
 
     seed_demo(db, password_for)
+    assert db.scalar(select(func.count()).select_from(SecurityPolicy)) == 2
 
     def counts(model):
         return db.scalar(select(func.count()).select_from(model))
@@ -160,6 +162,7 @@ def test_seed_is_idempotent_tenant_scoped_and_keeps_existing_hashes(db):
         raise AssertionError("Existing credentials must not be replaced")
 
     seed_demo(db, should_not_prompt)
+    assert db.scalar(select(func.count()).select_from(SecurityPolicy)) == 2
     assert {row.id: row.password_hash for row in db.scalars(select(User))} == before
     assert [
         counts(x)

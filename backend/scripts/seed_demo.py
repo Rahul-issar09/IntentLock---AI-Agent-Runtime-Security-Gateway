@@ -21,6 +21,7 @@ from app.models import (
     MembershipRole,
     Permission,
     Role,
+    SecurityPolicy,
     SupportCase,
     Tenant,
     User,
@@ -114,6 +115,15 @@ def seed_demo(db: Session, password: str | Callable[[str], str]) -> None:
             if kind == "operator":
                 members.append(membership)
         db.flush()
+        if db.scalar(select(SecurityPolicy.id).where(SecurityPolicy.tenant_id == tenant.id)) is None:
+            db.add(SecurityPolicy(
+                id=ident("policy", region, "revision1"), tenant_id=tenant.id,
+                author_membership_id=members[0].id, name="Synthetic default policy",
+                description="Require human review for synthetic reply proposals.",
+                revision=1, configuration={"allowed_tools": ["read_case", "propose_reply"],
+                                           "require_review": True}, active=True,
+            ))
+            db.flush()
         for agent_name, scopes in (
             ("reader", ("cases.read",)),
             ("drafter", ("cases.read", "proposals.create")),
