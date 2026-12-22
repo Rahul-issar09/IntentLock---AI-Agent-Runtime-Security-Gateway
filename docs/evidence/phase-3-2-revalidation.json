@@ -1,0 +1,163 @@
+{
+  "recorded_at_utc": "2026-12-22T19:19:21.730149+00:00",
+  "scope": "Internal transaction revalidation only; REST dispatch and outbox not implemented",
+  "database": "local PostgreSQL intentlock_test",
+  "observations": [
+    {
+      "id": "1-22",
+      "fixture": "ASCII",
+      "observation": {
+        "decision": "STALE",
+        "reason": "CONTACT_CHANGED",
+        "audit_decision": "DENY",
+        "audit_reason": "CONTACT_CHANGED",
+        "proposal_status": "STALE"
+      }
+    },
+    {
+      "id": "1-23",
+      "fixture": "ASCII",
+      "observation": {
+        "decision": "STALE",
+        "reason": "POLICY_CHANGED",
+        "audit_decision": "DENY",
+        "audit_reason": "POLICY_CHANGED",
+        "proposal_status": "STALE"
+      }
+    },
+    {
+      "id": "1-24",
+      "fixture": "ASCII",
+      "observation": {
+        "decision": "DENY",
+        "reason": "REVIEWER_FORBIDDEN",
+        "audit_decision": "DENY",
+        "audit_reason": "REVIEWER_FORBIDDEN",
+        "proposal_status": "DENIED"
+      }
+    },
+    {
+      "id": "1-25",
+      "fixture": "ASCII",
+      "observation": {
+        "decision": "DENY",
+        "reason": "MEMBERSHIP_INACTIVE",
+        "audit_decision": "DENY",
+        "audit_reason": "MEMBERSHIP_INACTIVE",
+        "proposal_status": "DENIED"
+      }
+    },
+    {
+      "id": "1-26",
+      "fixture": "ASCII",
+      "observation": {
+        "decision": "STALE",
+        "reason": "CASE_CHANGED",
+        "audit_decision": "DENY",
+        "audit_reason": "CASE_CHANGED",
+        "proposal_status": "STALE"
+      }
+    },
+    {
+      "id": "1-27",
+      "fixture": "ASCII",
+      "observation": {
+        "decision": "EXPIRED",
+        "reason": "EXPIRED",
+        "audit_decision": "DENY",
+        "audit_reason": "EXPIRED",
+        "proposal_status": "EXPIRED"
+      }
+    },
+    {
+      "id": "1-28",
+      "fixture": "ASCII",
+      "observation": {
+        "decision": "ERROR",
+        "reason": "POLICY_UNAVAILABLE",
+        "audit_decision": "ERROR",
+        "audit_reason": "POLICY_UNAVAILABLE",
+        "proposal_status": "APPROVED"
+      }
+    },
+    {
+      "id": "2-22",
+      "fixture": "UNICODE",
+      "observation": {
+        "decision": "STALE",
+        "reason": "CONTACT_CHANGED",
+        "audit_decision": "DENY",
+        "audit_reason": "CONTACT_CHANGED",
+        "proposal_status": "STALE"
+      }
+    },
+    {
+      "id": "2-23",
+      "fixture": "UNICODE",
+      "observation": {
+        "decision": "STALE",
+        "reason": "POLICY_CHANGED",
+        "audit_decision": "DENY",
+        "audit_reason": "POLICY_CHANGED",
+        "proposal_status": "STALE"
+      }
+    },
+    {
+      "id": "2-24",
+      "fixture": "UNICODE",
+      "observation": {
+        "decision": "DENY",
+        "reason": "REVIEWER_FORBIDDEN",
+        "audit_decision": "DENY",
+        "audit_reason": "REVIEWER_FORBIDDEN",
+        "proposal_status": "DENIED"
+      }
+    },
+    {
+      "id": "2-25",
+      "fixture": "UNICODE",
+      "observation": {
+        "decision": "DENY",
+        "reason": "MEMBERSHIP_INACTIVE",
+        "audit_decision": "DENY",
+        "audit_reason": "MEMBERSHIP_INACTIVE",
+        "proposal_status": "DENIED"
+      }
+    },
+    {
+      "id": "2-26",
+      "fixture": "UNICODE",
+      "observation": {
+        "decision": "STALE",
+        "reason": "CASE_CHANGED",
+        "audit_decision": "DENY",
+        "audit_reason": "CASE_CHANGED",
+        "proposal_status": "STALE"
+      }
+    },
+    {
+      "id": "2-27",
+      "fixture": "UNICODE",
+      "observation": {
+        "decision": "EXPIRED",
+        "reason": "EXPIRED",
+        "audit_decision": "DENY",
+        "audit_reason": "EXPIRED",
+        "proposal_status": "EXPIRED"
+      }
+    },
+    {
+      "id": "2-28",
+      "fixture": "UNICODE",
+      "observation": {
+        "decision": "ERROR",
+        "reason": "POLICY_UNAVAILABLE",
+        "audit_decision": "ERROR",
+        "audit_reason": "POLICY_UNAVAILABLE",
+        "proposal_status": "APPROVED"
+      }
+    }
+  ],
+  "rest_execution_status": "NOT_RUN",
+  "mock_outbox_count": null
+}

@@ -2,7 +2,7 @@
 
 IntentLock is an in-development security gateway for AI-assisted enterprise workflows. It is designed to keep authorization, tenant boundaries and human review under server control, even when an AI agent proposes an action.
 
-**Current status: Phase 3.1.** The synthetic enterprise environment, authenticated case workspace, simulated proposals and independent human review are implemented. Dispatch and a working mock outbox remain future milestones. All demo data is synthetic.
+**Current status: Phase 3.2.** The synthetic enterprise environment, authenticated case workspace, simulated proposals, independent human review and internal execution-time revalidation are implemented. Dispatch and a working mock outbox remain future milestones. All demo data is synthetic.
 
 ## What works today
 
@@ -11,6 +11,7 @@ IntentLock is an in-development security gateway for AI-assisted enterprise work
 - **Synthetic enterprise data:** two isolated tenants with fictional accounts, contacts, support cases, agents and restricted internal notes. The explicit seed preserves existing credentials.
 - **Authenticated workspace:** a responsive login, dashboard and protected case views backed by the API, with search, filters, pagination and session handling.
 - **Policy and proposals:** a server-selected scoped agent and an active tenant policy are checked before an immutable proposal snapshot is created. Every permitted reply proposal requires independent human review. Approval records a decision and never dispatches a message.
+- **Execution revalidation:** a transaction-bound internal service checks current authority, approval, versions, policy and expiry before any future dispatch continuation. It cannot send messages. See [execution revalidation](docs/EXECUTION-REVALIDATION.md).
 - **Simulation-first development:** the current setup needs no model download, provider key, paid service or external delivery.
 
 The application uses FastAPI and SQLAlchemy with PostgreSQL on the backend, and Next.js and TypeScript on the frontend. The development profile is intended to run on an 8 GB laptop.
