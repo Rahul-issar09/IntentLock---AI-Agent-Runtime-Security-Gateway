@@ -2,7 +2,7 @@
 
 IntentLock is an in-development security gateway for AI-assisted enterprise workflows. It is designed to keep authorization, tenant boundaries and human review under server control, even when an AI agent proposes an action.
 
-**Current status: Phase 2.5.** The synthetic enterprise environment, authenticated case workspace, deterministic policy decisions, simulated drafts and pending proposal creation are implemented. Human review, dispatch and a working mock outbox remain future milestones. All demo data is synthetic.
+**Current status: Phase 3.1.** The synthetic enterprise environment, authenticated case workspace, simulated proposals and independent human review are implemented. Dispatch and a working mock outbox remain future milestones. All demo data is synthetic.
 
 ## What works today
 
@@ -10,7 +10,7 @@ IntentLock is an in-development security gateway for AI-assisted enterprise work
 - **Secure local sessions:** Argon2id password hashes, HttpOnly session cookies, expiration, revocation, CSRF checks and generic authentication errors.
 - **Synthetic enterprise data:** two isolated tenants with fictional accounts, contacts, support cases, agents and restricted internal notes. The explicit seed preserves existing credentials.
 - **Authenticated workspace:** a responsive login, dashboard and protected case views backed by the API, with search, filters, pagination and session handling.
-- **Policy and proposals:** a server-selected scoped agent and an active tenant policy are checked before an immutable proposal snapshot is created. Every permitted reply proposal requires independent human review. No approval or dispatch is implemented.
+- **Policy and proposals:** a server-selected scoped agent and an active tenant policy are checked before an immutable proposal snapshot is created. Every permitted reply proposal requires independent human review. Approval records a decision and never dispatches a message.
 - **Simulation-first development:** the current setup needs no model download, provider key, paid service or external delivery.
 
 The application uses FastAPI and SQLAlchemy with PostgreSQL on the backend, and Next.js and TypeScript on the frontend. The development profile is intended to run on an 8 GB laptop.
@@ -30,7 +30,7 @@ The application uses FastAPI and SQLAlchemy with PostgreSQL on the backend, and 
 - [Reviewer interface and demo](docs/04-UI.md)
 - [Implementation milestones and release checks](docs/05-DELIVERY.md)
 
-The [test matrix](tests/fixtures/intentlock_matrix.csv) specifies 30 scenarios across two tenants and two interfaces. Phase 2.6 observed matching decisions and reasons for 28 REST scenarios. The two unknown-tool cases are exercised at the trusted boundary, not over REST. Because the mock outbox does not exist, those 28 full matrix outcomes are recorded as SKIPPED rather than claiming a measured zero-send count; 90 other scenarios are NOT_RUN. The default simulation is designed to require no cloud credentials or local model.
+The [test matrix](tests/fixtures/intentlock_matrix.csv) specifies 30 scenarios across two tenants and two interfaces. Phase 2.6 observed matching decisions and reasons for 28 REST scenarios; Phase 3.1 observed ten additional review decisions and reasons. The two unknown-tool cases are exercised at the trusted boundary, not over REST. Because the mock outbox does not exist, those 38 full matrix outcomes are recorded as SKIPPED rather than claiming a measured zero-send count. Two unknown-tool REST cases are separately skipped as unexpressible; the remaining 80 scenarios are not run. The default simulation is designed to require no cloud credentials or local model.
 
 
 ## Reproduce REST security evidence
@@ -112,7 +112,7 @@ An earlier seed run accepted one shared password; it does not change existing ha
 .venv/Scripts/python -m scripts.reset_demo_password north.operator1@example.invalid
 ```
 
-Sign in at `/login`. Operators see only cases allowed by their tenant, team and assignment, and the overview aggregates that same authorized scope. Reviewers and auditors see their real roles and an unavailable state for case access; review and audit interfaces remain future work. Search, status and priority filters, pagination, session expiry and logout are connected to the backend. The browser stores no session token in local storage. Operators can generate a deterministic simulated reply, edit it and submit it for review from a permitted case. The server returns a pending proposal and its expiry; no approval, delivery or external message is performed.
+Sign in at `/login`. Operators see only cases allowed by their tenant, team and assignment, and the overview aggregates that same authorized scope. Reviewers can open the independent review queue; auditors see their real roles but the audit interface remains future work. Search, status and priority filters, pagination, session expiry and logout are connected to the backend. The browser stores no session token in local storage. Operators can generate a deterministic simulated reply, edit it and submit it for review from a permitted case. The server returns a pending proposal and its expiry; proposal creation itself does not approve or send a message.
 
 
 
@@ -134,11 +134,11 @@ Contacts and cases use SQLAlchemy optimistic version checking on ORM flush. Post
 
 Migration `0004_security_foundation` adds tenant-scoped `security_policies`, `action_proposals`, `proposal_snapshots` and `audit_events`. A policy revision has immutable content and an author; only its active flag may change. Revisions increase per tenant and a partial unique index permits at most one active revision. The proposal policy service validates active configuration against `PolicyConfig`; future execution must revalidate the active revision before any action.
 
-A proposal starts as `PENDING`; PostgreSQL sets its five-minute deadline. The database allows lifecycle labels for future services, but does not implement or authorize transitions. A tenant, actor, operation and request key have a unique constraint. The proposal service computes a canonical request fingerprint, compares it on retries and rejects changed payloads. This storage constraint alone is not replay protection for execution.
+A proposal starts as `PENDING`; PostgreSQL sets its five-minute deadline. The database guards the implemented review transitions; the review service authorizes them. Delivery transitions remain future work. A tenant, actor, operation and request key have a unique constraint. The proposal service computes a canonical request fingerprint, compares it on retries and rejects changed payloads. This storage constraint alone is not replay protection for execution.
 
 Each committed proposal requires one immutable snapshot, bound to its tenant and checked against the current stored contact, case, agent, membership and policy when inserted. Snapshot and audit UPDATE, DELETE and TRUNCATE are blocked by PostgreSQL triggers. Triggers also protect policy history. These controls constrain ordinary application SQL, including when the current demo database user owns the tables; a database administrator or table owner who can disable triggers remains trusted. A separate runtime role with only the required audit INSERT and SELECT privileges is still needed and has not been provisioned or validated; migrations must use a distinct privileged role. Do not grant the runtime role table ownership, UPDATE, DELETE, TRUNCATE or trigger-management privileges.
 
-Audit metadata is limited to known channel and operation values, reason codes are enumerated, and user content is not accepted as metadata. The database cannot prevent a privileged writer from misusing other fields outside this contract; the future application must validate through `AuditMetadata` and never log prompts, addresses, credentials, notes or drafts. Indexes cover proposal status and expiry, tenant audit time, correlation ID, tenant actor/agent time, policy revisions and scoped idempotency. No real delivery or approval endpoint exists yet.
+Audit metadata is limited to known channel and operation values, reason codes are enumerated, and user content is not accepted as metadata. The database cannot prevent a privileged writer from misusing other fields outside this contract; the future application must validate through `AuditMetadata` and never log prompts, addresses, credentials, notes or drafts. Indexes cover proposal status and expiry, tenant audit time, correlation ID, tenant actor/agent time, policy revisions and scoped idempotency. No real delivery or dispatch endpoint exists yet.
 
 ```mermaid
 erDiagram
@@ -216,3 +216,8 @@ Migration `0006_authorization_reasons` extends the audit reason allowlist; apply
 `POST /api/v1/proposals` accepts only `case_id` and exact plain-text `draft` (up to 2,000 Unicode characters), plus an `Idempotency-Key` header. Both write endpoints require the configured Origin and session-bound `X-CSRF-Token`. The server resolves the agent, recipient and policy, checks current tenant, team, assignment and permissions, and returns `proposal_id`, `decision: REVIEW`, `reason: REVIEW_REQUIRED`, `status: PENDING` and the server-set `expires_at`. A matching retry returns the original proposal; a changed payload with the same key returns 409 after authorization is rechecked. No model output can approve or send.
 
 Proposal, immutable snapshot and redacted policy audit are committed together. Denial decisions are committed before their response; database or audit failure fails closed. Audit references the immutable policy revision through its policy ID and excludes raw drafts and contact addresses. Request-schema failures return a generic 422 before policy evaluation and are not claimed as tenant policy audit events. The restricted-content rule currently detects the explicit synthetic `PRIVATE_TEST_42` marker; it is not general-purpose data-loss prevention. The separate least-privilege runtime database role and grants remain unverified.
+
+
+## Independent review
+
+A separate reviewer can open `/reviews`, inspect the server-resolved destination and immutable draft, and approve or reject with confirmation. Reviewer permissions, tenant isolation, separation of duties, expiry, versioning and idempotency are enforced by the backend. Approval never sends a message. Apply migrations through `0009_review_expiry_guard` before using the review endpoints. See the [review workflow](docs/REVIEW-WORKFLOW.md) for the sequence, migration and demonstration.
