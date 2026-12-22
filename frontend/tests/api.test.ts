@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { api, ApiError, errorMessage } from "../src/lib/api.ts";
 import { generateDraft, submitProposal } from "../src/lib/proposals.ts";
+import { decideReview, reviewQueue } from "../src/lib/reviews.ts";
 
 const originalFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = originalFetch; delete (globalThis as {window?: unknown}).window; });
@@ -66,4 +67,27 @@ test("draft and proposal requests contain only authorized client fields", async 
 test("malformed proposal responses cannot be shown as pending review", async () => {
   globalThis.fetch = async () => Response.json({proposal_id:"opaque-id",decision:"ALLOW",reason:"REVIEW_REQUIRED",status:"PENDING",expires_at:"2026-12-22T00:05:00Z"});
   await assert.rejects(submitProposal("case-id", "Hello", "csrf", "request-id"), /Invalid proposal response/);
+});
+
+test("review decisions send only the decision, expected version, CSRF and retry key", async () => {
+  globalThis.fetch = async (input, init) => {
+    assert.equal(input,"/api/v1/reviews/proposal-id/decision");
+    assert.deepEqual(JSON.parse(String(init?.body)),{decision:"approve",expected_version:1});
+    assert.equal(new Headers(init?.headers).get("x-csrf-token"),"synthetic-csrf");
+    assert.equal(new Headers(init?.headers).get("idempotency-key"),"review-key");
+    return Response.json({proposal_id:"proposal-id",decision:"approve",status:"APPROVED",version:2,decided_at:"2026-12-22T00:00:00Z"});
+  };
+  assert.equal((await decideReview("proposal-id","approve",1,"synthetic-csrf","review-key")).status,"APPROVED");
+});
+
+test("review client rejects mismatched decision responses and uses bounded queue requests", async () => {
+  globalThis.fetch = async input => {
+    if (String(input).startsWith("/api/v1/reviews?")) {
+      assert.match(String(input),/limit=25/);
+      return Response.json({items:[],next_cursor:null,pending_count:0});
+    }
+    return Response.json({proposal_id:"proposal-id",decision:"approve",status:"REJECTED",version:2,decided_at:"2026-12-22T00:00:00Z"});
+  };
+  assert.equal((await reviewQueue()).pending_count,0);
+  await assert.rejects(decideReview("proposal-id","approve",1,"csrf","key"),/Invalid review response/);
 });
