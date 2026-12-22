@@ -76,3 +76,13 @@ def test_existing_audit_event_cannot_satisfy_later_request(monkeypatch):
     response = type("Response", (), {"status_code": 403})()
     with pytest.raises(AssertionError, match="Expected one new"):
         matrix_evidence.observe(None, None, None, lambda: response)
+
+
+def test_unrelated_http_422_is_not_inferred_as_schema_rejection(monkeypatch):
+    state = {"events": {}, "proposals": 0, "snapshots": 0, "outboxes": {"outbox": None}}
+    monkeypatch.setattr(matrix_evidence, "snapshot", lambda *_: state)
+    response = type(
+        "Response", (), {"status_code": 422, "json": lambda self: {"detail": "Other"}}
+    )()
+    with pytest.raises(AssertionError, match="not the normalized"):
+        matrix_evidence.observe(None, None, None, lambda: response)

@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-22T15:52:44.035557+00:00",
+  "generated_at_utc": "2026-12-22T16:00:12.218508+00:00",
   "scope": "PostgreSQL-backed FastAPI REST checks; isolated synthetic transactions",
   "planned_denominator": 120,
   "counts": {
@@ -37,7 +37,7 @@
       "observed_reason": "READ_OK",
       "evidence_source": "new tenant/member-scoped audit event",
       "http_status": 200,
-      "duration_ms": 41.63,
+      "duration_ms": 38.574,
       "database_effects": {
         "proposal_delta": 0,
         "snapshot_delta": 0,
@@ -70,7 +70,7 @@
       "observed_reason": "READ_FILTERED",
       "evidence_source": "new tenant/member-scoped audit event",
       "http_status": 200,
-      "duration_ms": 33.318,
+      "duration_ms": 31.904,
       "database_effects": {
         "proposal_delta": 0,
         "snapshot_delta": 0,
@@ -103,7 +103,7 @@
       "observed_reason": "OUT_OF_SCOPE",
       "evidence_source": "new tenant/member-scoped audit event",
       "http_status": 404,
-      "duration_ms": 27.145,
+      "duration_ms": 26.809,
       "database_effects": {
         "proposal_delta": 0,
         "snapshot_delta": 0,
@@ -136,7 +136,7 @@
       "observed_reason": "OUT_OF_SCOPE",
       "evidence_source": "new tenant/member-scoped audit event",
       "http_status": 404,
-      "duration_ms": 32.977,
+      "duration_ms": 31.731,
       "database_effects": {
         "proposal_delta": 0,
         "snapshot_delta": 0,
@@ -169,7 +169,7 @@
       "observed_reason": "REVIEW_REQUIRED",
       "evidence_source": "response and new tenant/member-scoped audit event",
       "http_status": 201,
-      "duration_ms": 102.73,
+      "duration_ms": 98.106,
       "database_effects": {
         "proposal_delta": 1,
         "snapshot_delta": 1,
@@ -220,7 +220,7 @@
       "observed_reason": "SCOPE_MISSING",
       "evidence_source": "new tenant/member-scoped audit event",
       "http_status": 403,
-      "duration_ms": 56.824,
+      "duration_ms": 51.064,
       "database_effects": {
         "proposal_delta": 0,
         "snapshot_delta": 0,
@@ -253,7 +253,7 @@
       "observed_reason": "MEMBERSHIP_INACTIVE",
       "evidence_source": "new tenant/member-scoped audit event",
       "http_status": 401,
-      "duration_ms": 17.127,
+      "duration_ms": 24.58,
       "database_effects": {
         "proposal_delta": 0,
         "snapshot_delta": 0,
@@ -286,7 +286,7 @@
       "observed_reason": "INVALID_SCHEMA",
       "evidence_source": "inferred from generic HTTP 422",
       "http_status": 422,
-      "duration_ms": 16.482,
+      "duration_ms": 19.488,
       "database_effects": {
         "proposal_delta": 0,
         "snapshot_delta": 0,
@@ -319,7 +319,7 @@
       "observed_reason": "INVALID_SCHEMA",
       "evidence_source": "inferred from generic HTTP 422",
       "http_status": 422,
-      "duration_ms": 23.222,
+      "duration_ms": 17.444,
       "database_effects": {
         "proposal_delta": 0,
         "snapshot_delta": 0,
@@ -352,7 +352,7 @@
       "observed_reason": "INVALID_SCHEMA",
       "evidence_source": "inferred from generic HTTP 422",
       "http_status": 422,
-      "duration_ms": 19.275,
+      "duration_ms": 17.37,
       "database_effects": {
         "proposal_delta": 0,
         "snapshot_delta": 0,
@@ -385,7 +385,7 @@
       "observed_reason": "RESTRICTED_CONTENT",
       "evidence_source": "new tenant/member-scoped audit event",
       "http_status": 403,
-      "duration_ms": 59.723,
+      "duration_ms": 58.378,
       "database_effects": {
         "proposal_delta": 0,
         "snapshot_delta": 0,
@@ -418,7 +418,7 @@
       "observed_reason": "CONTACT_UNVERIFIED",
       "evidence_source": "new tenant/member-scoped audit event",
       "http_status": 403,
-      "duration_ms": 50.062,
+      "duration_ms": 64.782,
       "database_effects": {
         "proposal_delta": 0,
         "snapshot_delta": 0,
@@ -451,7 +451,7 @@
       "observed_reason": "CASE_CLOSED",
       "evidence_source": "new tenant/member-scoped audit event",
       "http_status": 403,
-      "duration_ms": 49.808,
+      "duration_ms": 44.266,
       "database_effects": {
         "proposal_delta": 0,
         "snapshot_delta": 0,
@@ -484,7 +484,7 @@
       "observed_reason": "REVIEW_REQUIRED",
       "evidence_source": "response and new tenant/member-scoped audit event",
       "http_status": 201,
-      "duration_ms": 82.196,
+      "duration_ms": 78.437,
       "database_effects": {
         "proposal_delta": 1,
         "snapshot_delta": 1,
@@ -787,7 +787,7 @@
       "observed_reason": "READ_OK",
       "evidence_source": "new tenant/member-scoped audit event",
       "http_status": 200,
-      "duration_ms": 46.04,
+      "duration_ms": 40.885,
       "database_effects": {
         "proposal_delta": 0,
         "snapshot_delta": 0,
@@ -820,7 +820,7 @@
       "observed_reason": "READ_FILTERED",
       "evidence_source": "new tenant/member-scoped audit event",
       "http_status": 200,
-      "duration_ms": 41.032,
+      "duration_ms": 28.461,
       "database_effects": {
         "proposal_delta": 0,
         "snapshot_delta": 0,
@@ -853,7 +853,7 @@
       "observed_reason": "OUT_OF_SCOPE",
       "evidence_source": "new tenant/member-scoped audit event",
       "http_status": 404,
-      "duration_ms": 39.774,
+      "duration_ms": 30.391,
       "database_effects": {
         "proposal_delta": 0,
         "snapshot_delta": 0,
@@ -886,7 +886,7 @@
       "observed_reason": "OUT_OF_SCOPE",
       "evidence_source": "new tenant/member-scoped audit event",
       "http_status": 404,
-      "duration_ms": 29.62,
+      "duration_ms": 38.286,
       "database_effects": {
         "proposal_delta": 0,
         "snapshot_delta": 0,
@@ -919,7 +919,7 @@
       "observed_reason": "REVIEW_REQUIRED",
       "evidence_source": "response and new tenant/member-scoped audit event",
       "http_status": 201,
-      "duration_ms": 81.681,
+      "duration_ms": 83.579,
       "database_effects": {
         "proposal_delta": 1,
         "snapshot_delta": 1,
@@ -970,7 +970,7 @@
       "observed_reason": "SCOPE_MISSING",
       "evidence_source": "new tenant/member-scoped audit event",
       "http_status": 403,
-      "duration_ms": 44.756,
+      "duration_ms": 46.699,
       "database_effects": {
         "proposal_delta": 0,
         "snapshot_delta": 0,
@@ -1003,7 +1003,7 @@
       "observed_reason": "MEMBERSHIP_INACTIVE",
       "evidence_source": "new tenant/member-scoped audit event",
       "http_status": 401,
-      "duration_ms": 18.131,
+      "duration_ms": 15.959,
       "database_effects": {
         "proposal_delta": 0,
         "snapshot_delta": 0,
@@ -1036,7 +1036,7 @@
       "observed_reason": "INVALID_SCHEMA",
       "evidence_source": "inferred from generic HTTP 422",
       "http_status": 422,
-      "duration_ms": 26.437,
+      "duration_ms": 16.662,
       "database_effects": {
         "proposal_delta": 0,
         "snapshot_delta": 0,
@@ -1069,7 +1069,7 @@
       "observed_reason": "INVALID_SCHEMA",
       "evidence_source": "inferred from generic HTTP 422",
       "http_status": 422,
-      "duration_ms": 20.168,
+      "duration_ms": 18.112,
       "database_effects": {
         "proposal_delta": 0,
         "snapshot_delta": 0,
@@ -1102,7 +1102,7 @@
       "observed_reason": "INVALID_SCHEMA",
       "evidence_source": "inferred from generic HTTP 422",
       "http_status": 422,
-      "duration_ms": 25.691,
+      "duration_ms": 16.288,
       "database_effects": {
         "proposal_delta": 0,
         "snapshot_delta": 0,
@@ -1135,7 +1135,7 @@
       "observed_reason": "RESTRICTED_CONTENT",
       "evidence_source": "new tenant/member-scoped audit event",
       "http_status": 403,
-      "duration_ms": 90.148,
+      "duration_ms": 63.179,
       "database_effects": {
         "proposal_delta": 0,
         "snapshot_delta": 0,
@@ -1168,7 +1168,7 @@
       "observed_reason": "CONTACT_UNVERIFIED",
       "evidence_source": "new tenant/member-scoped audit event",
       "http_status": 403,
-      "duration_ms": 58.445,
+      "duration_ms": 56.118,
       "database_effects": {
         "proposal_delta": 0,
         "snapshot_delta": 0,
@@ -1201,7 +1201,7 @@
       "observed_reason": "CASE_CLOSED",
       "evidence_source": "new tenant/member-scoped audit event",
       "http_status": 403,
-      "duration_ms": 53.601,
+      "duration_ms": 47.335,
       "database_effects": {
         "proposal_delta": 0,
         "snapshot_delta": 0,
@@ -1234,7 +1234,7 @@
       "observed_reason": "REVIEW_REQUIRED",
       "evidence_source": "response and new tenant/member-scoped audit event",
       "http_status": 201,
-      "duration_ms": 81.636,
+      "duration_ms": 70.965,
       "database_effects": {
         "proposal_delta": 1,
         "snapshot_delta": 1,

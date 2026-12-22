@@ -76,6 +76,8 @@ def observe(connection, tenant_id, member_id, invoke):
                 raise AssertionError("Response and new audit event disagree")
             source = "response and new tenant/member-scoped audit event"
     elif not fresh and response.status_code == 422:
+        if response.json() != {"detail": "Invalid request"}:
+            raise AssertionError("HTTP 422 was not the normalized schema rejection")
         decision, reason, category = "REJECT", "INVALID_SCHEMA", None
         source = "inferred from generic HTTP 422"
     else:
