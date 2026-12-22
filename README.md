@@ -30,8 +30,19 @@ The application uses FastAPI and SQLAlchemy with PostgreSQL on the backend, and 
 - [Reviewer interface and demo](docs/04-UI.md)
 - [Implementation milestones and release checks](docs/05-DELIVERY.md)
 
-The [test matrix](tests/fixtures/intentlock_matrix.csv) specifies 30 scenarios across two tenants and two interfaces. Eight REST read scenarios were observed in Phase 2.3 and 20 REST proposal scenarios were observed in Phase 2.5; the other 92 planned executions have not been claimed as run. The default simulation is designed to require no cloud credentials or local model.
+The [test matrix](tests/fixtures/intentlock_matrix.csv) specifies 30 scenarios across two tenants and two interfaces. Phase 2.6 observed matching decisions and reasons for 28 REST scenarios. The two unknown-tool cases are exercised at the trusted boundary, not over REST. Because the mock outbox does not exist, those 28 full matrix outcomes are recorded as SKIPPED rather than claiming a measured zero-send count; 90 other scenarios are NOT_RUN. The default simulation is designed to require no cloud credentials or local model.
 
+
+## Reproduce REST security evidence
+
+With the private test URL configured for the separate local `intentlock_test` database on port 5433, run from the repository root:
+
+```powershell
+Set-Location backend
+.venv/Scripts/python -m scripts.validate_rest_matrix
+```
+
+The command runs isolated PostgreSQL-backed tests and writes sanitized [JSON](docs/evidence/phase-2-6-rest.json) and [Markdown](docs/evidence/phase-2-6-rest.md) reports. A successful command means the selected tests ran without detected failures; it does not mean every matrix outcome passed. See [security validation](docs/SECURITY-VALIDATION.md) for evidence sources and limitations.
 
 ## Local development on Windows
 
