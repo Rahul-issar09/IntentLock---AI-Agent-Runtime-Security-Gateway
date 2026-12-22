@@ -221,3 +221,39 @@ def test_audit_failure_rolls_back_proposal_and_snapshot(auth_context, monkeypatc
             )
             is None
         )
+
+
+def test_missing_csrf_and_unavailable_policy_fail_closed(auth_context):
+    client, connection, data, headers = setup_context(auth_context)
+    payload = {"case_id": str(data["visible"]), "draft": "Synthetic reply"}
+    no_csrf = {key: value for key, value in headers.items() if key != "X-CSRF-Token"}
+    assert (
+        client.post("/api/v1/proposals", headers=no_csrf, json=payload).status_code
+        == 403
+    )
+    with Session(bind=connection, join_transaction_mode="create_savepoint") as db:
+        policy = db.scalar(
+            select(SecurityPolicy).where(SecurityPolicy.tenant_id == data["tenant"])
+        )
+        policy.active = False
+        db.commit()
+    response = client.post("/api/v1/proposals", headers=headers, json=payload)
+    assert response.status_code == 403
+    with Session(bind=connection) as db:
+        event = db.scalar(
+            select(AuditEvent).where(
+                AuditEvent.tenant_id == data["tenant"],
+                AuditEvent.actor_membership_id == data["member"],
+                AuditEvent.category == "POLICY",
+                AuditEvent.reason_code == "POLICY_UNAVAILABLE",
+            )
+        )
+        assert event is not None and event.decision == "DENY"
+        assert (
+            db.scalar(
+                select(ActionProposal.id).where(
+                    ActionProposal.tenant_id == data["tenant"]
+                )
+            )
+            is None
+        )
