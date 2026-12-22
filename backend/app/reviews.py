@@ -252,11 +252,24 @@ def decide_review(
     principal: Principal = Depends(principal_from_request),
     db: Session = Depends(get_db),
 ):
-    check_csrf(request)
+    started = perf_counter_ns()
+    try:
+        check_csrf(request)
+    except HTTPException as exc:
+        if exc.status_code == 403:
+            try:
+                audit(db, principal, "AUTH_FAILED", "DENY", started)
+                db.commit()
+            except SQLAlchemyError:
+                db.rollback()
+                logger.warning("review_service_unavailable")
+                raise HTTPException(
+                    status_code=503, detail="Review unavailable"
+                ) from None
+        raise
     key = request.headers.get("idempotency-key", "")
     if not re.fullmatch(r"[A-Za-z0-9._~-]{1,128}", key):
         raise HTTPException(status_code=422, detail="Invalid request")
-    started = perf_counter_ns()
     fingerprint = hashlib.sha256(
         json.dumps(
             {
@@ -396,8 +409,26 @@ def decide_review(
             else None
         )
         if stale:
-            proposal.status = "STALE"
-            proposal.version += 1
+            try:
+                with db.begin_nested():
+                    proposal.status = "STALE"
+                    proposal.version += 1
+                    db.flush()
+            except DBAPIError as exc:
+                db.expire(proposal)
+                if (
+                    getattr(exc.orig, "sqlstate", None) == "P0001"
+                    and proposal.status == "PENDING"
+                    and db.scalar(select(func.clock_timestamp())) >= proposal.expires_at
+                ):
+                    proposal.status = "EXPIRED"
+                    proposal.version += 1
+                    audit(db, principal, "EXPIRED", "DENY", started, proposal)
+                    db.commit()
+                    raise HTTPException(
+                        status_code=410, detail="Review expired"
+                    ) from None
+                raise
             audit(db, principal, stale, "DENY", started, proposal)
             db.commit()
             raise HTTPException(status_code=409, detail="Review is stale")

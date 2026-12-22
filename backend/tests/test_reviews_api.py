@@ -216,7 +216,7 @@ def test_operator_and_auditor_cannot_access_queue(auth_context):
 
 
 def test_stale_version_and_invalid_csrf_are_rejected(auth_context):
-    client, _, _, proposal_id, headers = prepare_review(auth_context)
+    client, connection, data, proposal_id, headers = prepare_review(auth_context)
     path = f"/api/v1/reviews/{proposal_id}/decision"
     assert (
         client.post(
@@ -226,6 +226,17 @@ def test_stale_version_and_invalid_csrf_are_rejected(auth_context):
         ).status_code
         == 403
     )
+    with Session(bind=connection) as db:
+        event = db.scalar(
+            select(AuditEvent).where(
+                AuditEvent.tenant_id == data["tenant"],
+                AuditEvent.reason_code == "AUTH_FAILED",
+                AuditEvent.category == "APPROVAL",
+            )
+        )
+        assert (
+            event is not None and event.decision == "DENY" and event.proposal_id is None
+        )
     assert (
         client.post(
             path, headers=headers, json={"decision": "approve", "expected_version": 2}
@@ -312,7 +323,9 @@ def test_revoked_reviewer_cannot_read_or_decide(auth_context):
 
 
 def test_review_queue_pagination_is_tenant_scoped(auth_context):
-    client, _, data, first_id, _ = prepare_review(auth_context)
+    import test_security_foundation as security
+
+    client, connection, data, first_id, _ = prepare_review(auth_context)
     reviewer_login = client.get("/api/v1/session").json()["login"]
     operator = login(client, auth_context[2])
     assert operator.status_code == 200
@@ -327,6 +340,13 @@ def test_review_queue_pagination_is_tenant_scoped(auth_context):
         json={"case_id": str(data["visible"]), "draft": "Another synthetic reply"},
     )
     assert second.status_code == 201
+    with Session(bind=connection, join_transaction_mode="create_savepoint") as db:
+        foreign_context = security.seed_context(db)
+        foreign = security.proposal_for(foreign_context)
+        db.add(foreign)
+        db.flush()
+        db.add(security.snapshot_for(foreign_context, foreign))
+        db.commit()
     reviewer = login(
         client,
         {"tenant": auth_context[2]["tenant"], "login": reviewer_login},
@@ -389,4 +409,43 @@ def test_changed_contact_marks_proposal_stale_without_review(auth_context):
                 )
             )
             == "CONTACT_CHANGED"
+        )
+
+
+def test_revoked_approval_permission_is_rechecked(auth_context):
+    from app.models import Permission, RolePermission
+
+    client, connection, data, proposal_id, headers = prepare_review(auth_context)
+    with Session(bind=connection, join_transaction_mode="create_savepoint") as db:
+        role = db.scalar(
+            select(Role).where(
+                Role.tenant_id == data["tenant"], Role.name == "REVIEWER"
+            )
+        )
+        permission = db.scalar(
+            select(Permission).where(Permission.name == "reviews.approve")
+        )
+        db.delete(db.get(RolePermission, (data["tenant"], role.id, permission.id)))
+        db.commit()
+    assert client.get(f"/api/v1/reviews/{proposal_id}").status_code == 200
+    response = client.post(
+        f"/api/v1/reviews/{proposal_id}/decision",
+        headers=headers,
+        json={"decision": "approve", "expected_version": 1},
+    )
+    assert response.status_code == 403
+    with Session(bind=connection) as db:
+        assert (
+            db.scalar(
+                select(ActionProposal.status).where(ActionProposal.id == proposal_id)
+            )
+            == "PENDING"
+        )
+        assert (
+            db.scalar(
+                select(func.count())
+                .select_from(ProposalReview)
+                .where(ProposalReview.tenant_id == data["tenant"])
+            )
+            == 0
         )

@@ -1,9 +1,10 @@
 """PostgreSQL enforces tenant, independence and review immutability."""
 
+from datetime import datetime, timezone
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import text
+from sqlalchemy import func, select, text
 from sqlalchemy.exc import DBAPIError
 
 from app.models import Membership, ProposalReview, User
@@ -48,8 +49,14 @@ def test_review_record_and_transition_are_atomic_and_immutable(db, context):
         db.add(review(reviewer.id, reviewer_member.id, tenant_id=uuid4()))
         db.flush()
     row = review(reviewer.id, reviewer_member.id)
+    forged_time = datetime(2000, 1, 1, tzinfo=timezone.utc)
+    row.decided_at = forged_time
+    before_time = db.scalar(select(func.clock_timestamp()))
     db.add(row)
     db.flush()
+    db.refresh(row)
+    after_time = db.scalar(select(func.clock_timestamp()))
+    assert before_time <= row.decided_at <= after_time and row.decided_at != forged_time
     proposal.status = "APPROVED"
     proposal.version = 2
     db.flush()
@@ -108,3 +115,6 @@ def test_review_migrations_preserve_tenants_and_match_metadata(db, legacy_name):
         item["name"] for item in inspect(connection).get_unique_constraints("tenants")
     ] == ["uq_tenants_slug"]
     assert not compare_metadata(MigrationContext.configure(connection), Base.metadata)
+    assert inspect(connection).has_table("proposal_reviews", schema=schema)
+    with pytest.raises(DBAPIError), db.begin_nested():
+        connection.execute(text(f'TRUNCATE "{schema}".proposal_reviews'))
