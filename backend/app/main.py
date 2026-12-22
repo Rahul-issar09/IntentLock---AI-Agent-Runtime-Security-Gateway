@@ -14,6 +14,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.auth import router as auth_router
 from app.cases import router as cases_router
+from app.proposals import router as proposals_router
 from app.settings import load_settings
 
 load_settings()
@@ -21,6 +22,7 @@ load_settings()
 app = FastAPI(title="IntentLock", docs_url=None, redoc_url=None)
 app.include_router(auth_router)
 app.include_router(cases_router)
+app.include_router(proposals_router)
 
 
 @app.exception_handler(RequestValidationError)
