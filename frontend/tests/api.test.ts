@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { api, ApiError, errorMessage } from "../src/lib/api.ts";
+import { generateDraft, submitProposal } from "../src/lib/proposals.ts";
 
 const originalFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = originalFetch; delete (globalThis as {window?: unknown}).window; });
@@ -41,4 +42,28 @@ test("unavailable network and rate limits produce safe errors", async () => {
   await assert.rejects(api("/cases"), (err:unknown) => err instanceof ApiError && err.status===0 && !errorMessage(err).includes("sensitive"));
   globalThis.fetch = async () => new Response("",{status:429,headers:{"Retry-After":"30"}});
   await assert.rejects(api("/session", {method:"POST"}), (err:unknown) => err instanceof ApiError && err.status===429 && err.retryAfter==="30");
+});
+
+test("draft and proposal requests contain only authorized client fields", async () => {
+  const calls: { path: string; headers: Headers; body: unknown }[] = [];
+  globalThis.fetch = async (input, init) => {
+    calls.push({ path: String(input), headers: new Headers(init?.headers), body: JSON.parse(String(init?.body)) });
+    return String(input).endsWith("/drafts")
+      ? Response.json({draft:"Synthetic",provider:"simulation"})
+      : Response.json({proposal_id:"opaque-id",decision:"REVIEW",reason:"REVIEW_REQUIRED",status:"PENDING",expires_at:"2026-12-22T00:05:00Z"});
+  };
+  await generateDraft("case-id", "csrf-token");
+  await submitProposal("case-id", "Bonjour ☕", "csrf-token", "request-id");
+  assert.equal(calls[0].path, "/api/v1/drafts");
+  assert.deepEqual(calls[0].body, {case_id:"case-id",task:"draft_reply"});
+  assert.equal(calls[0].headers.get("x-csrf-token"), "csrf-token");
+  assert.equal(calls[1].path, "/api/v1/proposals");
+  assert.deepEqual(calls[1].body, {case_id:"case-id",draft:"Bonjour ☕"});
+  assert.equal(calls[1].headers.get("idempotency-key"), "request-id");
+  assert.equal(calls[1].headers.get("x-csrf-token"), "csrf-token");
+});
+
+test("malformed proposal responses cannot be shown as pending review", async () => {
+  globalThis.fetch = async () => Response.json({proposal_id:"opaque-id",decision:"ALLOW",reason:"REVIEW_REQUIRED",status:"PENDING",expires_at:"2026-12-22T00:05:00Z"});
+  await assert.rejects(submitProposal("case-id", "Hello", "csrf", "request-id"), /Invalid proposal response/);
 });
