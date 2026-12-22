@@ -56,7 +56,14 @@ backend/.venv/Scripts/python -m pip install -r backend/requirements.txt
 # Configure DATABASE_URL and INTENTLOCK_TEST_DATABASE_URL in private backend/.env.
 # Set a private random SESSION_SECRET of at least 32 characters in that file.
 # For an ephemeral local session secret instead (sessions end on restart):
-$env:SESSION_SECRET = [Convert]::ToBase64String([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(48))
+$intentlockSecretBytes = New-Object byte[] 48
+$intentlockRng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+try {
+    $intentlockRng.GetBytes($intentlockSecretBytes)
+    $env:SESSION_SECRET = [Convert]::ToBase64String($intentlockSecretBytes)
+} finally {
+    $intentlockRng.Dispose()
+}
 Set-Location backend
 .venv/Scripts/python -m alembic upgrade head
 .venv/Scripts/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1
