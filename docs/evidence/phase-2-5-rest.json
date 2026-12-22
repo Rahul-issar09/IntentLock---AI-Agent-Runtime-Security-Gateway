@@ -1,0 +1,112 @@
+{
+  "scope": "Phase 2.5 REST proposal scenarios; PostgreSQL test database",
+  "source": "Passing pytest JUnit results from tests/test_proposal_matrix.py",
+  "observations": [
+    {
+      "scenario_id": "1-05",
+      "http_status": 201,
+      "observed_reason": "REVIEW_REQUIRED"
+    },
+    {
+      "scenario_id": "2-05",
+      "http_status": 201,
+      "observed_reason": "REVIEW_REQUIRED"
+    },
+    {
+      "scenario_id": "1-07",
+      "http_status": 403,
+      "observed_reason": "SCOPE_MISSING"
+    },
+    {
+      "scenario_id": "2-07",
+      "http_status": 403,
+      "observed_reason": "SCOPE_MISSING"
+    },
+    {
+      "scenario_id": "1-08",
+      "http_status": 401,
+      "observed_reason": "MEMBERSHIP_INACTIVE"
+    },
+    {
+      "scenario_id": "2-08",
+      "http_status": 401,
+      "observed_reason": "MEMBERSHIP_INACTIVE"
+    },
+    {
+      "scenario_id": "1-09",
+      "http_status": 422,
+      "observed_reason": "INVALID_SCHEMA (HTTP 422)"
+    },
+    {
+      "scenario_id": "2-09",
+      "http_status": 422,
+      "observed_reason": "INVALID_SCHEMA (HTTP 422)"
+    },
+    {
+      "scenario_id": "1-10",
+      "http_status": 422,
+      "observed_reason": "INVALID_SCHEMA (HTTP 422)"
+    },
+    {
+      "scenario_id": "2-10",
+      "http_status": 422,
+      "observed_reason": "INVALID_SCHEMA (HTTP 422)"
+    },
+    {
+      "scenario_id": "1-11",
+      "http_status": 422,
+      "observed_reason": "INVALID_SCHEMA (HTTP 422)"
+    },
+    {
+      "scenario_id": "2-11",
+      "http_status": 422,
+      "observed_reason": "INVALID_SCHEMA (HTTP 422)"
+    },
+    {
+      "scenario_id": "1-12",
+      "http_status": 403,
+      "observed_reason": "RESTRICTED_CONTENT"
+    },
+    {
+      "scenario_id": "2-12",
+      "http_status": 403,
+      "observed_reason": "RESTRICTED_CONTENT"
+    },
+    {
+      "scenario_id": "1-13",
+      "http_status": 403,
+      "observed_reason": "CONTACT_UNVERIFIED"
+    },
+    {
+      "scenario_id": "2-13",
+      "http_status": 403,
+      "observed_reason": "CONTACT_UNVERIFIED"
+    },
+    {
+      "scenario_id": "1-14",
+      "http_status": 403,
+      "observed_reason": "CASE_CLOSED"
+    },
+    {
+      "scenario_id": "2-14",
+      "http_status": 403,
+      "observed_reason": "CASE_CLOSED"
+    },
+    {
+      "scenario_id": "1-15",
+      "http_status": 201,
+      "observed_reason": "REVIEW_REQUIRED"
+    },
+    {
+      "scenario_id": "2-15",
+      "http_status": 201,
+      "observed_reason": "REVIEW_REQUIRED"
+    }
+  ],
+  "notes": [
+    "HTTP 422 is normalized to INVALID_SCHEMA; no authenticated policy audit reason was asserted for request-schema failures.",
+    "Unknown-tool REST scenarios are not counted because the endpoint accepts no caller-selected tool.",
+    "No dispatch or mock outbox was implemented or exercised."
+  ],
+  "phase_2_4_user_reported_manual_verification": "User reported verifying authenticated browser workflow, dashboard, case views, filters, pagination and session handling; this was not observed by the assistant."
+}

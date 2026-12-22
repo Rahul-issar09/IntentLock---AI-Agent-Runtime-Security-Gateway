@@ -49,3 +49,10 @@ Return 401 unauthenticated, 403 forbidden, 404 opaque out-of-scope, 409 conflict
 ## Dispatch acceptance
 
 Serialize updates under a consistent documented lock order, re-read policy and versions after acquiring locks, and recheck expiry using current database wall time after lock waits. Do not rely on a transaction start timestamp. Reauthorize at final write. Commit receipt, event and terminal transition together. An unavailable audit store must roll back the business write. A denied operation may produce a redacted audit event without altering another user's proposal. Explicitly test a racing contact change, double approval, stale role and rollback. Distinguish denied access to a receipt from re-execution.
+
+
+## Phase 2.5 implementation notes
+
+The REST draft and proposal endpoints use `app.policy` for typed, deny-by-default decisions. The server binds the tenant's `drafter` agent; clients cannot submit identities or recipients. A missing, invalid or inconsistent policy decision fails closed. The simulator returns a deterministic local template after its audit transaction and does not access private notes or call a provider.
+
+Proposal creation locks the membership, agent, case, contact and active policy rows, rechecks current authorization and scope, and uses the existing tenant/actor/tool/request-key uniqueness constraint. A fingerprint of the exact case ID and draft detects changed retries. PostgreSQL commits the proposal, immutable snapshot and policy audit atomically; the database enforces the five-minute deadline. Current role and scope changes are checked on each request, but their revocations are not serialized with requests already in flight. Future dispatch must reauthorize and revalidate all bound versions. The Phase 2.5 implementation does not add review, dispatch or an outbox.
