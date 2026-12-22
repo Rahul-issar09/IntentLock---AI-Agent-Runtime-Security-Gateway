@@ -349,3 +349,44 @@ def test_review_queue_pagination_is_tenant_scoped(auth_context):
         first_id,
         second.json()["proposal_id"],
     }
+
+
+def test_changed_contact_marks_proposal_stale_without_review(auth_context):
+    from app.models import Contact
+
+    client, connection, data, proposal_id, headers = prepare_review(auth_context)
+    with Session(bind=connection, join_transaction_mode="create_savepoint") as db:
+        proposal = db.get(ActionProposal, UUID(proposal_id))
+        contact = db.get(Contact, proposal.contact_id)
+        contact.verified = False
+        db.commit()
+    result = client.post(
+        f"/api/v1/reviews/{proposal_id}/decision",
+        headers=headers,
+        json={"decision": "approve", "expected_version": 1},
+    )
+    assert result.status_code == 409
+    with Session(bind=connection) as db:
+        assert (
+            db.scalar(
+                select(ActionProposal.status).where(ActionProposal.id == proposal_id)
+            )
+            == "STALE"
+        )
+        assert (
+            db.scalar(
+                select(func.count())
+                .select_from(ProposalReview)
+                .where(ProposalReview.tenant_id == data["tenant"])
+            )
+            == 0
+        )
+        assert (
+            db.scalar(
+                select(AuditEvent.reason_code).where(
+                    AuditEvent.tenant_id == data["tenant"],
+                    AuditEvent.reason_code == "CONTACT_CHANGED",
+                )
+            )
+            == "CONTACT_CHANGED"
+        )

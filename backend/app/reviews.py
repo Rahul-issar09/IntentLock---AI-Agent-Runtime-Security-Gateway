@@ -377,6 +377,13 @@ def decide_review(
         )
         if snapshot is None or case is None or contact is None or policy is None:
             raise SQLAlchemyError("Review context unavailable")
+        now = db.scalar(select(func.clock_timestamp()))
+        if is_expired(now, proposal.expires_at):
+            proposal.status = "EXPIRED"
+            proposal.version += 1
+            audit(db, principal, "EXPIRED", "DENY", started, proposal)
+            db.commit()
+            raise HTTPException(status_code=410, detail="Review expired")
         stale = (
             "CONTACT_CHANGED"
             if contact.version != snapshot.contact_version
@@ -394,13 +401,6 @@ def decide_review(
             audit(db, principal, stale, "DENY", started, proposal)
             db.commit()
             raise HTTPException(status_code=409, detail="Review is stale")
-        now = db.scalar(select(func.clock_timestamp()))
-        if is_expired(now, proposal.expires_at):
-            proposal.status = "EXPIRED"
-            proposal.version += 1
-            audit(db, principal, "EXPIRED", "DENY", started, proposal)
-            db.commit()
-            raise HTTPException(status_code=410, detail="Review expired")
         review = ProposalReview(
             tenant_id=principal.tenant_id,
             proposal_id=proposal.id,
