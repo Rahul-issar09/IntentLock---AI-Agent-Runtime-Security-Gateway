@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from app import auth
 from app.authorization import Principal, grants, principal_from_request
 from app.database import get_db
+from app.locking import lock_tenant
 from app.models import (
     ActionProposal,
     Agent,
@@ -282,7 +283,9 @@ def decide_review(
         ).encode()
     ).hexdigest()
     try:
-        # Lock order: reviewer membership, proposal, then relevant case/contact/policy rows.
+        # Lock order: tenant gate, reviewer membership, proposal, then case/contact/policy.
+        if not lock_tenant(db, principal.tenant_id):
+            raise SQLAlchemyError("Tenant unavailable")
         member = db.scalar(
             select(Membership)
             .where(

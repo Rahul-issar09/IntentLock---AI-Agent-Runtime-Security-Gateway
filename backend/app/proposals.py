@@ -20,6 +20,7 @@ from app import auth
 from app.authorization import Principal, principal_from_request
 from app.database import get_db
 from app.draft_schemas import DraftRequest, ProposalRequest, simulated_reply
+from app.locking import lock_tenant
 from app.models import (
     ActionProposal,
     Agent,
@@ -177,6 +178,8 @@ def create_proposal(
         ).encode("utf-8")
     ).hexdigest()
     try:
+        if not lock_tenant(db, principal.tenant_id):
+            raise SQLAlchemyError("Tenant unavailable")
         member = db.scalar(
             select(Membership)
             .where(
