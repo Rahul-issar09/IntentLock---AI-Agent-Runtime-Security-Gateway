@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ApiError, errorMessage } from "@/lib/api";
 import { generateDraft, submitProposal, type ProposalResult } from "@/lib/proposals";
 import { useSession } from "@/components/session";
@@ -12,7 +12,8 @@ export function ReplyAssistant({ caseId }: { caseId: string }) {
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [key, setKey] = useState<string | null>(null);
+  const key = useRef<string | null>(null);
+  const inFlight = useRef(false);
   const [proposal, setProposal] = useState<ProposalResult | null>(null);
   const canDraft = session?.permissions.includes("drafts.create") ?? false;
   const canPropose = session?.permissions.includes("proposals.create") ?? false;
@@ -26,22 +27,23 @@ export function ReplyAssistant({ caseId }: { caseId: string }) {
   }
 
   async function generate() {
-    if (!session || busy) return;
+    if (!session || inFlight.current) return;
+    inFlight.current = true;
     setBusy(true); setError("");
     try {
       const result = await generateDraft(caseId, session.csrf_token);
-      setDraft(result.draft); setKey(null); setProposal(null);
+      setDraft(result.draft); key.current = null; setProposal(null);
     } catch (err) { setError(explain(err)); }
-    finally { setBusy(false); }
+    finally { inFlight.current = false; setBusy(false); }
   }
 
   async function submit() {
-    if (!session || busy || !draft.trim() || length > 2000) return;
-    const requestKey = key ?? crypto.randomUUID();
-    setKey(requestKey); setBusy(true); setError("");
+    if (!session || inFlight.current || !draft.trim() || length > 2000) return;
+    const requestKey = key.current ?? crypto.randomUUID();
+    key.current = requestKey; inFlight.current = true; setBusy(true); setError("");
     try { setProposal(await submitProposal(caseId, draft, session.csrf_token, requestKey)); }
     catch (err) { setError(explain(err)); }
-    finally { setBusy(false); }
+    finally { inFlight.current = false; setBusy(false); }
   }
 
   return <Card className="data-panel detail-panel reply-assistant">
@@ -49,7 +51,7 @@ export function ReplyAssistant({ caseId }: { caseId: string }) {
     {!canDraft ? <p>You do not have permission to generate drafts.</p> : <>
       <Button type="button" onClick={generate} disabled={busy}>{busy ? "Working…" : "Generate draft"}</Button>
       <label htmlFor="assistant-draft">Draft reply</label>
-      <textarea id="assistant-draft" value={draft} onChange={(event) => { setDraft(event.target.value); setKey(null); setProposal(null); }} rows={8} aria-describedby="draft-count" />
+      <textarea id="assistant-draft" value={draft} disabled={busy} onChange={(event) => { setDraft(event.target.value); key.current = null; setProposal(null); }} rows={8} aria-describedby="draft-count" />
       <p id="draft-count">{length} / 2,000 characters</p>
       <Button type="button" onClick={submit} disabled={busy || !canPropose || !draft.trim() || length > 2000}>Submit for review</Button>
       {!canPropose && <p>You do not have permission to submit proposals.</p>}
