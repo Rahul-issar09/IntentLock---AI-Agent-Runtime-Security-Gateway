@@ -210,6 +210,7 @@ def test_review_rest_matrix(auth_context, region, scenario, record_property):
         "http_status": response.status_code,
         "observed_decision": actual_result,
         "observed_reason": observation["observed_reason"],
+        "audit_decision": observation["observed_decision"],
         "evidence_source": "response, new actor-scoped audit event and proposal state",
         "duration_ms": observation["duration_ms"],
         "database_effects": {

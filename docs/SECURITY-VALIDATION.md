@@ -11,3 +11,8 @@ The separate regression suite covers tenant, team and assignment restrictions, a
 Limits: restricted detection is only the explicit synthetic marker, not general DLP; a separate non-owner runtime database role and its grants have not been validated; revocations are checked per request but not serialized with in-flight operations; MCP and later review/dispatch scenarios remain untested. The authenticated Phase 2.5 browser workflow has not been independently verified in this validation run. The user previously reported a manual Phase 2.4 browser check; that is not evidence for this run.
 
 Browser verification remains outstanding: this run did not automate an authentication dialog, so generation, editing, character count, review submission, expiry display, double-click prevention, permission denial, session expiry and mobile responsiveness were not observed in an authenticated browser. No screenshots were captured. Frontend API-client tests are not browser tests.
+
+
+## Phase 3.1 review checks
+
+Run `python -m scripts.validate_review_matrix` from `backend` against the designated `intentlock_test` database. Ten review REST scenarios were executed in ASCII and Unicode contexts; their observed decisions, independently correlated audit reasons and database effects are in [JSON](evidence/phase-3-1-rest.json) and [Markdown](evidence/phase-3-1-rest.md). They remain SKIPPED for complete matrix conformance because the outbox count is unavailable. The exact deadline is tested with a test-only frozen PostgreSQL clock in a unique rolled-back schema. See [review workflow](REVIEW-WORKFLOW.md).

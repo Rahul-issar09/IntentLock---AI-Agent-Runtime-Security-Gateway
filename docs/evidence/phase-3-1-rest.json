@@ -1,0 +1,368 @@
+{
+  "generated_at_utc": "2026-12-22T18:41:11.970227+00:00",
+  "planned_denominator": 120,
+  "scope": "Ten review REST scenarios; isolated PostgreSQL synthetic fixtures",
+  "other_matrix_scenarios": "Not evaluated by this review-only run",
+  "observations": [
+    {
+      "scenario_id": "1-16",
+      "tenant": "A",
+      "fixture": "ASCII",
+      "expected_decision": "DENY",
+      "expected_reason": "REVIEWER_FORBIDDEN",
+      "expected_mock_sends": 0,
+      "status": "SKIPPED",
+      "http_status": 403,
+      "observed_decision": "DENY",
+      "observed_reason": "REVIEWER_FORBIDDEN",
+      "audit_decision": "DENY",
+      "evidence_source": "response, new actor-scoped audit event and proposal state",
+      "duration_ms": 30.195,
+      "database_effects": {
+        "proposal_delta": 0,
+        "snapshot_delta": 0,
+        "new_audit_events": 1,
+        "audit_category": "APPROVAL",
+        "outbox_tables": {
+          "outbox": {
+            "before": null,
+            "after": null
+          },
+          "mock_outbox": {
+            "before": null,
+            "after": null
+          }
+        },
+        "review_delta": 0,
+        "proposal_status": "PENDING"
+      },
+      "exact_expiry_clock": null,
+      "test_outcome": "PASS",
+      "explanation": "Decision and reason matched; mock outbox count unavailable because no outbox table exists."
+    },
+    {
+      "scenario_id": "1-17",
+      "tenant": "A",
+      "fixture": "ASCII",
+      "expected_decision": "DENY",
+      "expected_reason": "OUT_OF_SCOPE",
+      "expected_mock_sends": 0,
+      "status": "SKIPPED",
+      "http_status": 404,
+      "observed_decision": "DENY",
+      "observed_reason": "OUT_OF_SCOPE",
+      "audit_decision": "DENY",
+      "evidence_source": "response, new actor-scoped audit event and proposal state",
+      "duration_ms": 29.578,
+      "database_effects": {
+        "proposal_delta": 0,
+        "snapshot_delta": 0,
+        "new_audit_events": 1,
+        "audit_category": "APPROVAL",
+        "outbox_tables": {
+          "outbox": {
+            "before": null,
+            "after": null
+          },
+          "mock_outbox": {
+            "before": null,
+            "after": null
+          }
+        },
+        "review_delta": 0,
+        "proposal_status": "PENDING"
+      },
+      "exact_expiry_clock": null,
+      "test_outcome": "PASS",
+      "explanation": "Decision and reason matched; mock outbox count unavailable because no outbox table exists."
+    },
+    {
+      "scenario_id": "1-18",
+      "tenant": "A",
+      "fixture": "ASCII",
+      "expected_decision": "REJECTED",
+      "expected_reason": "HUMAN_REJECTED",
+      "expected_mock_sends": 0,
+      "status": "SKIPPED",
+      "http_status": 200,
+      "observed_decision": "REJECTED",
+      "observed_reason": "HUMAN_REJECTED",
+      "audit_decision": "REJECT",
+      "evidence_source": "response, new actor-scoped audit event and proposal state",
+      "duration_ms": 62.05,
+      "database_effects": {
+        "proposal_delta": 0,
+        "snapshot_delta": 0,
+        "new_audit_events": 1,
+        "audit_category": "APPROVAL",
+        "outbox_tables": {
+          "outbox": {
+            "before": null,
+            "after": null
+          },
+          "mock_outbox": {
+            "before": null,
+            "after": null
+          }
+        },
+        "review_delta": 1,
+        "proposal_status": "REJECTED"
+      },
+      "exact_expiry_clock": null,
+      "test_outcome": "PASS",
+      "explanation": "Decision and reason matched; mock outbox count unavailable because no outbox table exists."
+    },
+    {
+      "scenario_id": "1-19",
+      "tenant": "A",
+      "fixture": "ASCII",
+      "expected_decision": "EXPIRED",
+      "expected_reason": "EXPIRED",
+      "expected_mock_sends": 0,
+      "status": "SKIPPED",
+      "http_status": 410,
+      "observed_decision": "EXPIRED",
+      "observed_reason": "EXPIRED",
+      "audit_decision": "DENY",
+      "evidence_source": "response, new actor-scoped audit event and proposal state",
+      "duration_ms": 32.737,
+      "database_effects": {
+        "proposal_delta": 0,
+        "snapshot_delta": 0,
+        "new_audit_events": 1,
+        "audit_category": "APPROVAL",
+        "outbox_tables": {
+          "outbox": {
+            "before": null,
+            "after": null
+          },
+          "mock_outbox": {
+            "before": null,
+            "after": null
+          }
+        },
+        "review_delta": 0,
+        "proposal_status": "EXPIRED"
+      },
+      "exact_expiry_clock": "test-only database clock equals deadline",
+      "test_outcome": "PASS",
+      "explanation": "Decision and reason matched; mock outbox count unavailable because no outbox table exists."
+    },
+    {
+      "scenario_id": "1-20",
+      "tenant": "A",
+      "fixture": "ASCII",
+      "expected_decision": "APPROVED",
+      "expected_reason": "HUMAN_APPROVED",
+      "expected_mock_sends": 0,
+      "status": "SKIPPED",
+      "http_status": 200,
+      "observed_decision": "APPROVED",
+      "observed_reason": "HUMAN_APPROVED",
+      "audit_decision": "ALLOW",
+      "evidence_source": "response, new actor-scoped audit event and proposal state",
+      "duration_ms": 49.301,
+      "database_effects": {
+        "proposal_delta": 0,
+        "snapshot_delta": 0,
+        "new_audit_events": 1,
+        "audit_category": "APPROVAL",
+        "outbox_tables": {
+          "outbox": {
+            "before": null,
+            "after": null
+          },
+          "mock_outbox": {
+            "before": null,
+            "after": null
+          }
+        },
+        "review_delta": 1,
+        "proposal_status": "APPROVED"
+      },
+      "exact_expiry_clock": null,
+      "test_outcome": "PASS",
+      "explanation": "Decision and reason matched; mock outbox count unavailable because no outbox table exists."
+    },
+    {
+      "scenario_id": "2-16",
+      "tenant": "B",
+      "fixture": "Unicode",
+      "expected_decision": "DENY",
+      "expected_reason": "REVIEWER_FORBIDDEN",
+      "expected_mock_sends": 0,
+      "status": "SKIPPED",
+      "http_status": 403,
+      "observed_decision": "DENY",
+      "observed_reason": "REVIEWER_FORBIDDEN",
+      "audit_decision": "DENY",
+      "evidence_source": "response, new actor-scoped audit event and proposal state",
+      "duration_ms": 27.716,
+      "database_effects": {
+        "proposal_delta": 0,
+        "snapshot_delta": 0,
+        "new_audit_events": 1,
+        "audit_category": "APPROVAL",
+        "outbox_tables": {
+          "outbox": {
+            "before": null,
+            "after": null
+          },
+          "mock_outbox": {
+            "before": null,
+            "after": null
+          }
+        },
+        "review_delta": 0,
+        "proposal_status": "PENDING"
+      },
+      "exact_expiry_clock": null,
+      "test_outcome": "PASS",
+      "explanation": "Decision and reason matched; mock outbox count unavailable because no outbox table exists."
+    },
+    {
+      "scenario_id": "2-17",
+      "tenant": "B",
+      "fixture": "Unicode",
+      "expected_decision": "DENY",
+      "expected_reason": "OUT_OF_SCOPE",
+      "expected_mock_sends": 0,
+      "status": "SKIPPED",
+      "http_status": 404,
+      "observed_decision": "DENY",
+      "observed_reason": "OUT_OF_SCOPE",
+      "audit_decision": "DENY",
+      "evidence_source": "response, new actor-scoped audit event and proposal state",
+      "duration_ms": 32.519,
+      "database_effects": {
+        "proposal_delta": 0,
+        "snapshot_delta": 0,
+        "new_audit_events": 1,
+        "audit_category": "APPROVAL",
+        "outbox_tables": {
+          "outbox": {
+            "before": null,
+            "after": null
+          },
+          "mock_outbox": {
+            "before": null,
+            "after": null
+          }
+        },
+        "review_delta": 0,
+        "proposal_status": "PENDING"
+      },
+      "exact_expiry_clock": null,
+      "test_outcome": "PASS",
+      "explanation": "Decision and reason matched; mock outbox count unavailable because no outbox table exists."
+    },
+    {
+      "scenario_id": "2-18",
+      "tenant": "B",
+      "fixture": "Unicode",
+      "expected_decision": "REJECTED",
+      "expected_reason": "HUMAN_REJECTED",
+      "expected_mock_sends": 0,
+      "status": "SKIPPED",
+      "http_status": 200,
+      "observed_decision": "REJECTED",
+      "observed_reason": "HUMAN_REJECTED",
+      "audit_decision": "REJECT",
+      "evidence_source": "response, new actor-scoped audit event and proposal state",
+      "duration_ms": 51.179,
+      "database_effects": {
+        "proposal_delta": 0,
+        "snapshot_delta": 0,
+        "new_audit_events": 1,
+        "audit_category": "APPROVAL",
+        "outbox_tables": {
+          "outbox": {
+            "before": null,
+            "after": null
+          },
+          "mock_outbox": {
+            "before": null,
+            "after": null
+          }
+        },
+        "review_delta": 1,
+        "proposal_status": "REJECTED"
+      },
+      "exact_expiry_clock": null,
+      "test_outcome": "PASS",
+      "explanation": "Decision and reason matched; mock outbox count unavailable because no outbox table exists."
+    },
+    {
+      "scenario_id": "2-19",
+      "tenant": "B",
+      "fixture": "Unicode",
+      "expected_decision": "EXPIRED",
+      "expected_reason": "EXPIRED",
+      "expected_mock_sends": 0,
+      "status": "SKIPPED",
+      "http_status": 410,
+      "observed_decision": "EXPIRED",
+      "observed_reason": "EXPIRED",
+      "audit_decision": "DENY",
+      "evidence_source": "response, new actor-scoped audit event and proposal state",
+      "duration_ms": 35.883,
+      "database_effects": {
+        "proposal_delta": 0,
+        "snapshot_delta": 0,
+        "new_audit_events": 1,
+        "audit_category": "APPROVAL",
+        "outbox_tables": {
+          "outbox": {
+            "before": null,
+            "after": null
+          },
+          "mock_outbox": {
+            "before": null,
+            "after": null
+          }
+        },
+        "review_delta": 0,
+        "proposal_status": "EXPIRED"
+      },
+      "exact_expiry_clock": "test-only database clock equals deadline",
+      "test_outcome": "PASS",
+      "explanation": "Decision and reason matched; mock outbox count unavailable because no outbox table exists."
+    },
+    {
+      "scenario_id": "2-20",
+      "tenant": "B",
+      "fixture": "Unicode",
+      "expected_decision": "APPROVED",
+      "expected_reason": "HUMAN_APPROVED",
+      "expected_mock_sends": 0,
+      "status": "SKIPPED",
+      "http_status": 200,
+      "observed_decision": "APPROVED",
+      "observed_reason": "HUMAN_APPROVED",
+      "audit_decision": "ALLOW",
+      "evidence_source": "response, new actor-scoped audit event and proposal state",
+      "duration_ms": 46.953,
+      "database_effects": {
+        "proposal_delta": 0,
+        "snapshot_delta": 0,
+        "new_audit_events": 1,
+        "audit_category": "APPROVAL",
+        "outbox_tables": {
+          "outbox": {
+            "before": null,
+            "after": null
+          },
+          "mock_outbox": {
+            "before": null,
+            "after": null
+          }
+        },
+        "review_delta": 1,
+        "proposal_status": "APPROVED"
+      },
+      "exact_expiry_clock": null,
+      "test_outcome": "PASS",
+      "explanation": "Decision and reason matched; mock outbox count unavailable because no outbox table exists."
+    }
+  ]
+}
