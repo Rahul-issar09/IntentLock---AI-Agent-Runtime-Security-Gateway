@@ -100,3 +100,62 @@ def test_policy_denies_missing_policy_and_enforces_scope_and_review(auth_context
             ).reason
             == "UNKNOWN_TOOL"
         )
+
+
+@pytest.mark.parametrize("region", ["north", "south"])
+def test_unknown_tool_denied_at_trusted_boundary(auth_context, region, record_property):
+    import json
+    from app.authorization import decide_agent
+    from app.models import AuditEvent
+
+    _, connection, _ = auth_context
+    fixture = test_authorization.prepare(auth_context, region)
+    with Session(bind=connection, join_transaction_mode="create_savepoint") as db:
+        member = db.get(Membership, fixture["member"])
+        roles, permissions = grants(db, member)
+        principal = Principal(
+            member.user_id,
+            member.tenant_id,
+            member.id,
+            member.team,
+            member.version,
+            roles,
+            permissions,
+        )
+        before = {
+            event.id
+            for event in db.scalars(
+                select(AuditEvent).where(
+                    AuditEvent.tenant_id == member.tenant_id,
+                    AuditEvent.actor_membership_id == member.id,
+                )
+            )
+        }
+        result = decide_agent(
+            db, principal, fixture["agent"], "unknown_tool", fixture["visible"]
+        )
+        fresh = [
+            event
+            for event in db.scalars(
+                select(AuditEvent).where(
+                    AuditEvent.tenant_id == member.tenant_id,
+                    AuditEvent.actor_membership_id == member.id,
+                )
+            )
+            if event.id not in before
+        ]
+        assert not result.allowed and result.reason == "UNKNOWN_TOOL"
+        assert len(fresh) == 1 and (fresh[0].decision, fresh[0].reason_code) == (
+            "DENY",
+            "UNKNOWN_TOOL",
+        )
+        record_property(
+            "boundary_observation",
+            json.dumps(
+                {
+                    "decision": fresh[0].decision,
+                    "reason": fresh[0].reason_code,
+                    "evidence_source": "new tenant/member-scoped audit event",
+                }
+            ),
+        )

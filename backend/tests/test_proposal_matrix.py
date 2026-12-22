@@ -6,7 +6,6 @@ from sqlalchemy.orm import Session
 
 from app.models import (
     AgentScope,
-    AuditEvent,
     Contact,
     InternalNote,
     Membership,
@@ -14,6 +13,7 @@ from app.models import (
     SupportCase,
 )
 from test_proposal_api import auth_context_fixture, setup_context  # noqa: F401
+from matrix_evidence import observe, record
 
 
 @pytest.mark.parametrize("region", ["north", "south"])
@@ -74,26 +74,32 @@ def test_proposal_matrix_rest(auth_context, region, scenario, record_property):
         expected_status, expected_reason = 403, "CONTACT_UNVERIFIED"
     if scenario == "14":
         expected_status, expected_reason = 403, "CASE_CLOSED"
-    response = client.post("/api/v1/proposals", json=body, headers=headers)
+    response, observation = observe(
+        connection,
+        data["tenant"],
+        data["member"],
+        lambda: client.post("/api/v1/proposals", json=body, headers=headers),
+    )
+    record(
+        record_property, ("1-" if region == "north" else "2-") + scenario, observation
+    )
     assert response.status_code == expected_status
     if expected_status == 201:
         assert (
             response.json()["decision"] == "REVIEW"
             and response.json()["reason"] == expected_reason
         )
-    elif expected_status != 422:
-        with Session(bind=connection) as db:
-            assert (
-                db.scalar(
-                    select(AuditEvent.id).where(
-                        AuditEvent.reason_code == expected_reason
-                    )
-                )
-                is not None
-            )
-    record_property("scenario_id", ("1-" if region == "north" else "2-") + scenario)
-    record_property("http_status", response.status_code)
-    record_property(
-        "observed_reason",
-        expected_reason if expected_status != 422 else "INVALID_SCHEMA (HTTP 422)",
+    assert observation["observed_reason"] == expected_reason
+    assert observation["observed_decision"] == (
+        "REVIEW"
+        if expected_status == 201
+        else "REJECT"
+        if expected_status == 422
+        else "DENY"
+    )
+    assert observation["database_effects"]["proposal_delta"] == (
+        1 if expected_status == 201 else 0
+    )
+    assert observation["database_effects"]["snapshot_delta"] == (
+        1 if expected_status == 201 else 0
     )

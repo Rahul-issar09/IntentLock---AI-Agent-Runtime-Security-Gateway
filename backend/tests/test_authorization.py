@@ -1,7 +1,7 @@
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import inspect, select
+from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -28,6 +28,7 @@ from app.models import (
     User,
 )
 import test_auth
+from matrix_evidence import observe, record
 
 auth_context_fixture = pytest.fixture(name="auth_context")(
     test_auth.auth_env.__wrapped__
@@ -162,9 +163,13 @@ def test_rest_matrix_read_scenarios(auth_context, scenario, caplog, record_prope
         if scenario.endswith("04")
         else data["visible"]
     )
-    response = client.get(f"/api/v1/cases/{target}")
-    before = audit = audits(connection)
-    assert len(before) == 1
+    response, observation = observe(
+        connection,
+        data["tenant"],
+        data["member"],
+        lambda: client.get(f"/api/v1/cases/{target}"),
+    )
+    record(record_property, scenario, observation)
     expected_reason = (
         "OUT_OF_SCOPE"
         if scenario.endswith(("03", "04"))
@@ -172,10 +177,12 @@ def test_rest_matrix_read_scenarios(auth_context, scenario, caplog, record_prope
         if scenario.endswith("02")
         else "READ_OK"
     )
-    assert audit[0].reason_code == expected_reason
-    assert audit[0].decision == ("DENY" if scenario.endswith(("03", "04")) else "ALLOW")
-    assert audit[0].duration_ms >= 1 and audit[0].correlation_id
-    assert not inspect(connection).has_table("outbox")
+    assert observation["observed_reason"] == expected_reason
+    assert observation["observed_decision"] == (
+        "DENY" if scenario.endswith(("03", "04")) else "ALLOW"
+    )
+    assert observation["database_effects"]["proposal_delta"] == 0
+    assert observation["database_effects"]["snapshot_delta"] == 0
     if scenario.endswith(("03", "04")):
         assert response.status_code == 404 and response.json() == {
             "detail": "Not found"
@@ -186,16 +193,7 @@ def test_rest_matrix_read_scenarios(auth_context, scenario, caplog, record_prope
             "PRIVATE_TEST_42" not in response.text
             and "example.invalid" not in response.text
         )
-    assert (
-        "PRIVATE_TEST_42" not in str(audit[0].safe_metadata)
-        and "PRIVATE_TEST_42" not in caplog.text
-    )
-    record_property("scenario_id", scenario)
-    record_property("http_status", response.status_code)
-    record_property("actual_decision", audit[0].decision)
-    record_property("actual_reason", audit[0].reason_code)
-    record_property("duration_ms", audit[0].duration_ms)
-    record_property("outbox_table", "absent")
+    assert "PRIVATE_TEST_42" not in caplog.text
 
 
 def test_lists_assignment_and_pagination(auth_context):
