@@ -194,6 +194,30 @@ class ProposalSnapshot(CreatedAtMixin, Base):
     policy_revision: Mapped[int] = mapped_column(Integer, nullable=False)
 
 
+class ProposalReview(Base):
+    __tablename__ = "proposal_reviews"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "proposal_id"),
+        UniqueConstraint("tenant_id", "reviewer_user_id", "request_key"),
+        ForeignKeyConstraint(["tenant_id", "proposal_id"], ["action_proposals.tenant_id", "action_proposals.id"], ondelete="RESTRICT"),
+        ForeignKeyConstraint(["tenant_id", "reviewer_membership_id", "reviewer_user_id"], ["memberships.tenant_id", "memberships.id", "memberships.user_id"], ondelete="RESTRICT"),
+        CheckConstraint("decision IN ('APPROVE', 'REJECT')", name="decision_valid"),
+        CheckConstraint("reviewer_membership_version > 0 AND proposal_version > 0", name="versions_positive"),
+        Index("ix_proposal_reviews_tenant_reviewer", "tenant_id", "reviewer_membership_id"),
+    )
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    tenant_id: Mapped[UUID] = mapped_column(nullable=False)
+    proposal_id: Mapped[UUID] = mapped_column(nullable=False)
+    reviewer_user_id: Mapped[UUID] = mapped_column(nullable=False)
+    reviewer_membership_id: Mapped[UUID] = mapped_column(nullable=False)
+    reviewer_membership_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    proposal_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    decision: Mapped[str] = mapped_column(String(16), nullable=False)
+    request_key: Mapped[str] = mapped_column(String(128), nullable=False)
+    request_fingerprint: Mapped[str] = mapped_column(String(128), nullable=False)
+    decided_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.clock_timestamp())
+
+
 class AuditEvent(CreatedAtMixin, Base):
     __tablename__ = "audit_events"
     __table_args__ = (ForeignKeyConstraint(["tenant_id", "actor_membership_id"], ["memberships.tenant_id", "memberships.id"], ondelete="RESTRICT"), ForeignKeyConstraint(["tenant_id", "agent_id"], ["agents.tenant_id", "agents.id"], ondelete="RESTRICT"), ForeignKeyConstraint(["tenant_id", "proposal_id"], ["action_proposals.tenant_id", "action_proposals.id"], ondelete="RESTRICT"), ForeignKeyConstraint(["tenant_id", "policy_id"], ["security_policies.tenant_id", "security_policies.id"], ondelete="RESTRICT"), CheckConstraint("duration_ms >= 0", name="duration_nonnegative"), CheckConstraint("reason_code IN ('READ_OK', 'READ_FILTERED', 'OUT_OF_SCOPE', 'REVIEW_REQUIRED', 'UNKNOWN_TOOL', 'SCOPE_MISSING', 'MEMBERSHIP_INACTIVE', 'INVALID_SCHEMA', 'RESTRICTED_CONTENT', 'CONTACT_UNVERIFIED', 'CASE_CLOSED', 'REVIEWER_FORBIDDEN', 'HUMAN_REJECTED', 'EXPIRED', 'HUMAN_APPROVED', 'COMMITTED', 'CONTACT_CHANGED', 'POLICY_CHANGED', 'CASE_CHANGED', 'POLICY_UNAVAILABLE', 'AUTH_FAILED', 'SYSTEM_ERROR', 'AUTH_SUCCESS', 'SESSION_CREATED', 'SESSION_EXPIRED', 'SESSION_REVOKED', 'LOGOUT', 'RATE_LIMITED', 'PERMISSION_MISSING', 'AGENT_INACTIVE', 'AGENT_SCOPE_MISSING')", name="reason_code_valid"), CheckConstraint("jsonb_typeof(safe_metadata) = 'object' AND safe_metadata - 'channel' - 'operation' = '{}'::jsonb AND (NOT safe_metadata ? 'channel' OR COALESCE(safe_metadata->>'channel' IN ('REST', 'MCP', 'SYSTEM'), false)) AND (NOT safe_metadata ? 'operation' OR COALESCE(safe_metadata->>'operation' IN ('read_case', 'propose_reply', 'login', 'logout', 'review', 'dispatch'), false))", name="safe_metadata_valid"), CheckConstraint("decision IN ('ALLOW', 'DENY', 'REJECT', 'REVIEW', 'ERROR')", name="decision_valid"), CheckConstraint("category IN ('AUTHENTICATION', 'AUTHORIZATION', 'POLICY', 'PROPOSAL', 'DENIAL', 'APPROVAL', 'EXECUTION', 'SYSTEM')", name="category_valid"), Index("ix_audit_tenant_time", "tenant_id", "created_at"), Index("ix_audit_correlation", "correlation_id"), Index("ix_audit_actor_time", "tenant_id", "actor_membership_id", "created_at"), Index("ix_audit_agent_time", "tenant_id", "agent_id", "created_at"))
